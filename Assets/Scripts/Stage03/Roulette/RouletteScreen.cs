@@ -221,7 +221,7 @@ public sealed class RouletteScreen : MonoBehaviour
     private IEnumerator Shoot(RouletteGame.Side target)
     {
         var shooter = Game.Turn;
-        yield return Say(S.aims, ("shooter", NameOf(shooter)), ("target", NameOf(target)));
+        yield return Say(target == shooter ? S.aimsSelf : S.aims, ("shooter", NameOf(shooter)), ("target", NameOf(target)));
         Beep(440f, 0.05f);
         yield return Wait(0.6f); // suspense
 
@@ -263,10 +263,10 @@ public sealed class RouletteScreen : MonoBehaviour
         switch (use.item.effect)
         {
             case RouletteItemEffect.Peek:
-                yield return Say(mine ? $"다음 {S.roundName}은(는)… {What(use.revealed == true)}!" : "{opponent}이(가) 몰래 확인했다…");
+                yield return Say(mine ? $"다음 {S.roundName}은(는)… {What(use.revealed == true)}!" : "{opponent}은(는) 몰래 확인했다…");
                 break;
             case RouletteItemEffect.Eject:
-                yield return Say($"버린 {S.roundName}은(는) {What(use.revealed == true)}이었다.");
+                yield return Say($"버린 {S.roundName}은(는) {What(use.revealed == true)}이었다(였다).");
                 break;
             case RouletteItemEffect.Heal:
                 yield return Say($"{NameOf(user)}의 {{life}} +1");
@@ -278,7 +278,7 @@ public sealed class RouletteScreen : MonoBehaviour
                 yield return Say("다음 {live}은(는) 피해 2배!");
                 break;
             case RouletteItemEffect.Invert:
-                yield return Say(mine ? $"다음 {S.roundName}을(를) 뒤집었다." : "{opponent}이(가) 뭔가를 뒤집었다…");
+                yield return Say(mine ? $"다음 {S.roundName}을(를) 뒤집었다." : "{opponent}은(는) 뭔가를 뒤집었다…");
                 break;
         }
     }
@@ -294,9 +294,10 @@ public sealed class RouletteScreen : MonoBehaviour
         var s = template;
         foreach (var (key, value) in extra)
             s = s.Replace("{" + key + "}", value);
-        return s.Replace("{player}", S.playerName).Replace("{opponent}", S.opponentName)
+        s = s.Replace("{player}", S.playerName).Replace("{opponent}", S.opponentName)
             .Replace("{live}", S.liveName).Replace("{blank}", S.blankName).Replace("{life}", S.lifeName)
             .Replace("{round}", S.roundName).Replace("{count}", Game.Rounds.Count.ToString());
+        return KoreanJosa.Apply(s);
     }
 
     private IEnumerator Say(string template, params (string key, string value)[] extra)

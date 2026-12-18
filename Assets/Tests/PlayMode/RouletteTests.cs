@@ -23,6 +23,15 @@ public class RouletteTests
     }
 
     [Test]
+    public void ParticlesFitTheName()
+    {
+        Assert.AreEqual("나는 돋보기를 썼다.", KoreanJosa.Apply("나은(는) 돋보기을(를) 썼다."));
+        Assert.AreEqual("교수님은 수갑을 썼다.", KoreanJosa.Apply("교수님은(는) 수갑을(를) 썼다."));
+        Assert.AreEqual("공포탄이었다. 꽝이었다. 통과였다.", KoreanJosa.Apply("공포탄이었다(였다). 꽝이었다(였다). 통과이었다(였다)."));
+        Assert.AreEqual("목숨이 줄었다. 교실로 간다.", KoreanJosa.Apply("목숨이(가) 줄었다. 교실으로(로) 간다."));
+    }
+
+    [Test]
     public void BlankOnYourselfKeepsTheTurnAndLiveOnTheOtherSideHurts()
     {
         var game = new RouletteGame(new RouletteSettings(), 1);
@@ -137,7 +146,10 @@ public class RouletteTests
         Assert.AreEqual(RouletteScreen.Phase.Opponent, screen.CurrentPhase);
         Assert.IsTrue(System.Linq.Enumerable.Any(screen.Log, l => l.Contains("꽝") && l.Contains("테스트교수")));
         foreach (var line in screen.Log)
+        {
             Assert.IsFalse(line.Contains("{"), "Every placeholder filled in: " + line);
+            Assert.IsFalse(line.Contains("(는)") || line.Contains("(가)") || line.Contains("(를)"), "Particles picked: " + line);
+        }
 
         screen.HoldOpponent = false;
         for (int frame = 0; frame < 5000 && RouletteScreen.IsOpen; frame++)
