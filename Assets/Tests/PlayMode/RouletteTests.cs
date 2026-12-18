@@ -118,6 +118,38 @@ public class RouletteTests
         Assert.AreEqual((peek, Side.Opponent), game.Think(Side.Opponent), "Unsure: looks first.");
     }
 
+    [Test]
+    public void OpponentOnlyKnowsWhatEveryoneSaw()
+    {
+        var game = new RouletteGame(new RouletteSettings(), 5);
+        game.SetRounds(false, false);
+        Assert.AreEqual(0, game.BelievedLive(Side.Opponent));
+
+        // I flip the next one without anyone seeing what it became.
+        game.UseItem(Side.Player, Slot(game, Side.Player, RouletteItemEffect.Invert));
+        Assert.IsTrue(game.Rounds[0]);
+        Assert.AreEqual(1, game.LiveLeft);
+        Assert.AreEqual(0, game.BelievedLive(Side.Opponent), "Doesn't learn about the flip.");
+        Assert.AreEqual((-1, Side.Opponent), game.Think(Side.Opponent), "Still thinks it's safe to aim at itself.");
+
+        game.Turn = Side.Opponent;
+        var shot = game.Fire(Side.Opponent);
+        Assert.IsTrue(shot.live, "Gets caught by it.");
+        Assert.AreEqual(0, game.BelievedLive(Side.Opponent));
+        Assert.AreEqual(false, game.Knows(Side.Opponent), "One left, and it saw all the live ones it expected.");
+
+        // Peeking before the flip keeps it in the know.
+        game.SetRounds(false, true);
+        game.Items[1].Clear();
+        game.Items[1].Add(game.Settings.items.FindIndex(i => i.effect == RouletteItemEffect.Peek));
+        game.Items[1].Add(game.Settings.items.FindIndex(i => i.effect == RouletteItemEffect.Invert));
+        game.UseItem(Side.Opponent, 0);
+        game.UseItem(Side.Opponent, 0);
+        Assert.AreEqual(true, game.Knows(Side.Opponent));
+        Assert.AreEqual(2, game.BelievedLive(Side.Opponent));
+        Assert.AreEqual(1, game.BelievedLive(Side.Player), "I didn't see it.");
+    }
+
     [UnityTest]
     public IEnumerator ScreenUsesTheSettingsAndPlaysToTheEnd()
     {

@@ -40,6 +40,9 @@ public sealed class RouletteGame
 
     private readonly bool[] skipNext = new bool[2];
     private readonly bool?[] known = new bool?[2];
+    // How many live ones each side *thinks* are left, from public info only
+    // (the load count and every round shown so far). A secret flip doesn't change it.
+    private readonly int[] believedLive = new int[2];
     private readonly Random rng;
 
     public RouletteGame(RouletteSettings settings, int? seed = null)
@@ -56,14 +59,34 @@ public sealed class RouletteGame
     public int LiveLeft => Rounds.FindAll(r => r).Count;
     public int BlankLeft => Rounds.Count - LiveLeft;
     public bool WillSkip(Side side) => skipNext[(int)side];
-    /// <summary>What <paramref name="side"/> knows about the next round, if anything.</summary>
+    /// <summary>How many live ones <paramref name="side"/> thinks are left (may be wrong after a secret flip).</summary>
+    public int BelievedLive(Side side) => Math.Min(believedLive[(int)side], Rounds.Count);
+
+    /// <summary>What <paramref name="side"/> believes about the next round, if anything.</summary>
     public bool? Knows(Side side)
     {
         if (Rounds.Count == 0) return null;
         if (known[(int)side].HasValue) return known[(int)side];
-        if (LiveLeft == 0) return false;
-        if (BlankLeft == 0) return true;
+        int live = BelievedLive(side);
+        if (live == 0) return false;
+        if (live == Rounds.Count) return true;
         return null;
+    }
+
+    private void SetBelief(int live)
+    {
+        believedLive[0] = believedLive[1] = live;
+    }
+
+    // Everyone saw this round come out.
+    private void Reveal(bool live)
+    {
+        for (int s = 0; s < 2; s++)
+        {
+            if (live)
+                believedLive[s] = Math.Max(0, believedLive[s] - 1);
+            believedLive[s] = Math.Min(believedLive[s], Rounds.Count);
+        }
     }
 
     /// <summary>New shuffled load plus items for both. Returns (live, blank).</summary>
@@ -83,6 +106,7 @@ public sealed class RouletteGame
             (Rounds[i], Rounds[j]) = (Rounds[j], Rounds[i]);
         }
         ForgetNext();
+        SetBelief(live);
 
         if (Settings.items != null && Settings.items.Count > 0)
             for (int s = 0; s < 2; s++)
@@ -97,6 +121,7 @@ public sealed class RouletteGame
         Rounds.Clear();
         Rounds.AddRange(rounds);
         ForgetNext();
+        SetBelief(LiveLeft);
     }
 
     public Shot Fire(Side target)
@@ -107,6 +132,7 @@ public sealed class RouletteGame
         bool live = Rounds[0];
         Rounds.RemoveAt(0);
         ForgetNext();
+        Reveal(live);
 
         int damage = live ? (DoubleDamage ? 2 : 1) : 0;
         DoubleDamage = false;
@@ -160,6 +186,7 @@ public sealed class RouletteGame
                 use.revealed = Rounds[0];
                 Rounds.RemoveAt(0);
                 ForgetNext();
+                Reveal(use.revealed == true);
                 break;
             case RouletteItemEffect.SkipTurn:
                 skipNext[(int)Other(user)] = true;
@@ -170,7 +197,12 @@ public sealed class RouletteGame
             case RouletteItemEffect.Invert:
                 Rounds[0] = !Rounds[0];
                 for (int s = 0; s < 2; s++)
-                    if (known[s].HasValue) known[s] = Rounds[0];
+                {
+                    if (!known[s].HasValue)
+                        continue; // didn't know what it was, so can't know what it is now
+                    known[s] = Rounds[0];
+                    believedLive[s] = Math.Max(0, Math.Min(Rounds.Count, believedLive[s] + (Rounds[0] ? 1 : -1)));
+                }
                 break;
         }
         return use;
@@ -195,12 +227,13 @@ public sealed class RouletteGame
         if (next == false && (slot = Find(RouletteItemEffect.Invert)) >= 0) return (slot, me);
         if (next == true && (slot = Find(RouletteItemEffect.DoubleDamage)) >= 0) return (slot, me);
         if (next == true && (slot = Find(RouletteItemEffect.SkipTurn)) >= 0) return (slot, me);
-        if (next == null && Rounds.Count > 1 && LiveLeft * 2 == Rounds.Count && (slot = Find(RouletteItemEffect.Eject)) >= 0)
+        int live = BelievedLive(me);
+        if (next == null && Rounds.Count > 1 && live * 2 == Rounds.Count && (slot = Find(RouletteItemEffect.Eject)) >= 0)
             return (slot, me);
 
         if (next == true) return (-1, Other(me));
         if (next == false) return (-1, me);
-        return (-1, LiveLeft * 2 >= Rounds.Count ? Other(me) : me);
+        return (-1, live * 2 >= Rounds.Count ? Other(me) : me);
     }
 
     private void ForgetNext()
