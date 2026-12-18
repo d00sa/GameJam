@@ -12836,6 +12836,7 @@ MonoBehaviour:
   thought: {fileID: 316127136}
   cutInHint: {fileID: 1317130953}
   swapDuration: 0.15
+  firstPersonScene: Assets/Scenes/Stages/Stage02_1_LunchQueue.unity
   onReachedFront:
     m_PersistentCalls:
       m_Calls: []
