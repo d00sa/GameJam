@@ -1,7 +1,7 @@
 # Draws Stage02 classroom and hallway floor art in the Kookmin gate pixel style.
 # Usage: python Tools/draw_stage02_rooms.py <out_dir>
 #   -> Stage02Classroom.png (world x -18..18, z -10.5..10.5) and
-#      Stage02Hallway.png (world x -23..23, z -13..13), both 20 ppu.
+#      Stage02Hallway.png / Stage02Cafeteria.png (world x -23..23, z -13..13), all 20 ppu.
 import sys, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -320,8 +320,96 @@ def hallway(out):
     c.save(out)
 
 
+# ====================================================================== cafeteria
+CAFE_TABLES = [(-11.0, 4.2), (-4.5, 4.2), (4.5, 4.2), (11.0, 4.2), (-11.0, -4.2), (-4.5, -4.2), (4.5, -4.2), (11.0, -4.2)]
+CAFE_TABLE_HALF = (1.6, 0.55)   # table top half size; chairs sit above and below
+
+
+def cafeteria(out):
+    c = Canvas(-23, 23, -13, 13, 21)
+    c.tex([0, 0, c.W - 1, c.H - 1], noise_fill((40, 46, 58), c.NR, 3))
+    c.tex(c.box(-20.5, 20.5, -6.0, 6.0), tile_floor(c.NR, (226, 222, 210), (200, 212, 206), 20))
+    c.to_image(); d = c.d
+
+    # north wall: serving line seen as the wall face
+    wall_band(c, -21, 21, 6.0, 8.8, face=(236, 226, 204), trim=(120, 140, 136))
+    c.rect(-21, 21, 8.8, 9.1, (64, 74, 88)); c.rect(-21, 21, 9.1, 9.2, OUTLINE)
+    c.rect(-21, -20.5, -6.5, 6.0, (64, 74, 88)); c.rect(20.5, 21, -6.5, 6.0, (64, 74, 88))
+    c.rect(-21.1, -21, -6.6, 9.2, OUTLINE); c.rect(21, 21.1, -6.6, 9.2, OUTLINE)
+    c.rect(-21, 21, -6.5, -6.0, (64, 74, 88)); c.rect(-21, 21, -6.6, -6.5, OUTLINE)
+    # serving counter (stainless) with food trays, inside the wall band
+    c.rect(-12.5, 18.5, 6.05, 7.3, (176, 184, 192), OUTLINE)
+    c.rect(-12.4, 18.4, 6.1, 6.3, (140, 148, 158))
+    for k, x in enumerate(range(-12, 18, 3)):
+        r = c.rect(x + 0.2, x + 2.6, 6.45, 7.15, (110, 118, 128), OUTLINE)
+        food = [(246, 236, 210), (220, 120, 70), (120, 170, 80), (250, 210, 90), (190, 70, 60), (240, 240, 232)][k % 6]
+        d.rectangle([r[0] + 2, r[1] + 2, r[2] - 2, r[3] - 2], fill=food)
+        for _ in range(14):
+            d.point((c.R.randint(r[0] + 2, r[2] - 2), c.R.randint(r[1] + 2, r[3] - 2)), fill=dark(food, 30))
+    # sneeze guard glass
+    c.light([c.P(-12.5, 7.6), c.P(18.5, 7.6), c.P(18.5, 7.35), c.P(-12.5, 7.35)], 90, (200, 230, 240))
+    # menu boards and lamps above the counter
+    for mx in (-6.0, 3.0, 12.0):
+        mb = c.rect(mx - 1.8, mx + 1.8, 7.7, 8.6, (44, 60, 54), (110, 76, 48))
+        for k in range(3):
+            y = mb[1] + 4 + k * 5; d.line([mb[0] + 5, y, mb[0] + 30 + c.R.randint(0, 20), y], fill=(230, 232, 220))
+            d.line([mb[2] - 14, y, mb[2] - 5, y], fill=(246, 196, 110))
+    # tray return + water dispenser near the door side
+    c.rect(-14.8, -13.2, 6.2, 8.2, (170, 178, 186), OUTLINE)
+    for k in range(5): c.rect(-14.6, -13.4, 6.4 + k * 0.32, 6.6 + k * 0.32, (120, 160, 200))
+    c.rect(19.0, 20.0, 6.3, 8.0, (226, 232, 238), OUTLINE); c.rect(19.2, 19.8, 7.3, 7.8, (120, 180, 220))
+    c.rect(19.35, 19.65, 6.7, 6.9, (60, 66, 80))
+
+    # doorway (north wall, x -18.3..-15.7): open double door
+    c.rect(-18.3, -15.7, 6.0, 8.6, (64, 74, 88))
+    c.rect(-18.2, -15.8, 6.0, 8.4, (206, 198, 176))
+    c.rect(-18.35, -18.23, 5.93, 8.6, OUTLINE); c.rect(-15.77, -15.65, 5.93, 8.6, OUTLINE)
+    m = c.rect(-18.3, -15.7, 4.76, 6.0, (84, 104, 122), OUTLINE)
+    for xx in range(m[0] + 3, m[2], 4): d.line([xx, m[1] + 2, xx, m[3] - 2], fill=(70, 88, 104))
+
+    # sunlight from the south windows
+    for wx in (-17.5, -12.5, -7.5, -2.5, 2.5, 7.5, 12.5, 17.5):
+        a, b = c.P(wx - 1.75, -6.0), c.P(wx + 1.75, -6.0)
+        c.light([a, b, (b[0] + 40, b[1] - 110), (a[0] + 40, a[1] - 110)], 30, clip=c.box(-20.5, 20.5, -6.0, 6.0))
+    for wx in (-17.5, -12.5, -7.5, -2.5, 2.5, 7.5, 12.5, 17.5):
+        r = c.rect(wx - 1.85, wx + 1.85, -6.59, -5.87, OUTLINE)
+        g = [r[0] + 2, r[1] + 2, r[2] - 2, r[3] - 2]; d.rectangle(g, fill=(150, 200, 222))
+        d.line([(g[0] + g[2]) // 2, g[1], (g[0] + g[2]) // 2, g[3]], fill=OUTLINE)
+        d.line([g[0] + 6, g[3] - 1, g[0] + 16, g[1]], fill=(222, 240, 248))
+
+    # dining tables with stools (colliders are added in the scene for these)
+    hx, hz = CAFE_TABLE_HALF
+    for tx, tz in CAFE_TABLES:
+        for sx in (-1.0, 0.0, 1.0):
+            for sz in (tz + hz + 0.4, tz - hz - 0.4):
+                p = c.P(tx + sx, sz); d.ellipse([p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 6], fill=(230, 120, 70), outline=OUTLINE)
+                d.ellipse([p[0] - 3, p[1] - 4, p[0] + 2, p[1] - 1], fill=(250, 170, 120))
+        c.rect(tx - hx - 0.08, tx + hx + 0.08, tz - hz - 0.08, tz + hz + 0.08, OUTLINE)
+        t = c.rect(tx - hx, tx + hx, tz - hz, tz + hz, (238, 234, 222))
+        d.line([t[0] + 1, t[1] + 1, t[2] - 1, t[1] + 1], fill=(255, 255, 250))
+        c.rect(tx - hx, tx + hx, tz - hz, tz - hz + 0.12, (196, 190, 176))
+        for k in range(c.R.randint(1, 3)):   # leftover trays / cups
+            ox = c.R.uniform(-1.1, 0.7)
+            r = c.rect(tx + ox, tx + ox + 0.5, tz - 0.25, tz + 0.15, (130, 170, 200), OUTLINE)
+        p = c.P(tx + 1.2, tz + 0.2); d.ellipse([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3], fill=(250, 250, 250), outline=(150, 150, 150))
+
+    # the special table in the middle where the fried rice appears
+    p = c.P(0, 0)
+    d.ellipse([p[0] - 40, p[1] - 30, p[0] + 40, p[1] + 30], fill=(246, 214, 120), outline=(170, 120, 50), width=2)
+    d.ellipse([p[0] - 34, p[1] - 24, p[0] + 34, p[1] + 24], outline=(255, 236, 170))
+    for a in range(0, 360, 30):
+        import math
+        x1, y1 = p[0] + math.cos(math.radians(a)) * 48, p[1] + math.sin(math.radians(a)) * 36
+        x2, y2 = p[0] + math.cos(math.radians(a)) * 56, p[1] + math.sin(math.radians(a)) * 42
+        d.line([x1, y1, x2, y2], fill=(246, 214, 120), width=2)
+
+    for px in (-19.8, 19.8): plant(c, px, -5.2)
+    c.save(out)
+
+
 if __name__ == '__main__':
     out = sys.argv[1]
     classroom(os.path.join(out, 'Stage02Classroom.png'))
     hallway(os.path.join(out, 'Stage02Hallway.png'))
+    cafeteria(os.path.join(out, 'Stage02Cafeteria.png'))
     print('ok')
