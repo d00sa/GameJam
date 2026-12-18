@@ -17,6 +17,7 @@ public sealed class LunchQueue : MonoBehaviour
     [SerializeField] private GameObject cutInHint;
     [Tooltip("How long one swap with the student in front takes.")]
     [SerializeField, Min(0f)] private float swapDuration = 0.15f;
+    [SerializeField] private string firstPersonScene;
     [Tooltip("Trying to cut past the first student starts a battle with the professor.")]
     [SerializeField] private bool battleAtFront = true;
     [Tooltip("Called when the player beats the professor and stands at the very front.")]
@@ -51,6 +52,7 @@ public sealed class LunchQueue : MonoBehaviour
     private int playerSlot;
     private Coroutine swapping;
     private BoxCollider gate;
+    private bool loadingFirstPerson;
 
     /// <summary>The player is standing in the line.</summary>
     public bool IsPlayerQueued => queuedPlayer != null;
@@ -68,6 +70,7 @@ public sealed class LunchQueue : MonoBehaviour
     public bool IsAtFront => queuedPlayer != null && playerSlot == activeCount;
     public bool IsInBattle { get; private set; }
     public bool BattleAtFront { get => battleAtFront; set => battleAtFront = value; }
+    public string FirstPersonScene { get => firstPersonScene; set => firstPersonScene = value; }
     public string SceneAfterWin { get => sceneAfterWin; set => sceneAfterWin = value; }
     public float SceneLoadDelay { get => sceneLoadDelay; set => sceneLoadDelay = Mathf.Max(0f, value); }
 
@@ -114,6 +117,28 @@ public sealed class LunchQueue : MonoBehaviour
         if (blockPastTheFront)
             BuildGate();
         RefreshCutInHint();
+    }
+
+    public bool TryEnterFirstPerson(PlayerInteractor interactor)
+    {
+        if (!isActiveAndEnabled || interactor == null || IsLoadingNextScene || IsInBattle ||
+            string.IsNullOrEmpty(firstPersonScene))
+            return false;
+        if (loadingFirstPerson)
+            return true;
+
+        int sceneIndex = SceneUtility.GetBuildIndexByScenePath(firstPersonScene);
+        if (sceneIndex < 0)
+        {
+            Debug.LogError($"Lunch queue scene '{firstPersonScene}' is missing from the build list.", this);
+            return false;
+        }
+
+        loadingFirstPerson = true;
+        leaveQueue.Disable();
+        cutIn.Disable();
+        SceneManager.LoadSceneAsync(sceneIndex);
+        return true;
     }
 
     // A tall invisible wall across the hallway a little past the first student.
