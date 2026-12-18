@@ -157,6 +157,7 @@ public sealed class WaterGunShowdown : MonoBehaviour
 
     private void Splashed(RouletteGame.Shot shot)
     {
+        GameAudio.Play(shot.live ? "Splash" : "Squirt", shot.live ? 1f : 0.8f);
         if (shot.live && shot.target == RouletteGame.Side.Opponent && consultation != null)
             consultation.ChangeAffection(-affectionPerHit * shot.damage);
     }

@@ -9,10 +9,13 @@ public sealed class GameSession : MonoBehaviour
 {
     private const string FirstStage = "Stage01";
     private const string TitleScene = "Title";
+    private const string EndingScene = "Ending";
+    private const string GameOverScene = "GameOver";
     private const string Campus = "Stage01_5_KookminUniversity";
     private const string SecondStage = "Stage02";
     private const string ThirdStage = "Stage03";
     private const float CampusClearDisplaySeconds = 2f;
+    private const float FinalClearDisplaySeconds = 2f;
 
     private static GameSession instance;
 
@@ -23,6 +26,7 @@ public sealed class GameSession : MonoBehaviour
     private string pendingScene;
     private int pendingStage;
     private double noticeUntil;
+    private double endingAt;
     private bool resultShown;
     private float timeScaleBeforeResult;
 
@@ -79,7 +83,7 @@ public sealed class GameSession : MonoBehaviour
         hud.SetVisible(false);
         hud.HideMessage();
         ReleaseCursor();
-        menu.Show(null);
+        menu.ShowTitle();
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -95,6 +99,13 @@ public sealed class GameSession : MonoBehaviour
             ShowTitle();
             return;
         }
+        if (IsResultScene(scene.name))
+        {
+            pendingScene = null;
+            pendingStage = 0;
+            ShowResult(scene.name == GameOverScene);
+            return;
+        }
         if (!resultShown)
             menu.Hide();
 
@@ -107,6 +118,7 @@ public sealed class GameSession : MonoBehaviour
             {
                 hud.SetNotice($"스테이지 {pendingStage - 1} 클리어  +{run.ScoreFor(pendingStage - 1):N0}점");
                 noticeUntil = now + 3d;
+                GameAudio.Jingle("StageClear");
             }
 
             pendingScene = null;
@@ -156,6 +168,7 @@ public sealed class GameSession : MonoBehaviour
             return;
 
         session.hud.SetNotice(string.Empty);
+        GameAudio.Jingle("StageClear");
         session.hud.ShowMessage("스테이지 1 클리어", $"국민대 도착   +{session.run.ScoreFor(1):N0}점",
             "잠시 후 강의실로 이동합니다");
         session.StartCoroutine(session.ContinueFromCampus());
@@ -185,8 +198,14 @@ public sealed class GameSession : MonoBehaviour
 
     public static void CompleteFinalStage()
     {
-        if (HasRun)
-            instance.run.ClearStage(3, Time.unscaledTimeAsDouble);
+        double now = Time.unscaledTimeAsDouble;
+        if (!HasRun || !instance.run.ClearStage(3, now))
+            return;
+
+        instance.endingAt = now + FinalClearDisplaySeconds;
+        instance.hud.ShowMessage("게임 클리어",
+            $"스테이지 3   +{instance.run.ScoreFor(3):N0}점\n최종 점수   {instance.run.TotalScore:N0}점",
+            "잠시 후 엔딩으로 이동합니다");
     }
 
     public static void FailStage(string reason)
@@ -267,16 +286,18 @@ public sealed class GameSession : MonoBehaviour
             hud.ShowClock(run.Stage, (int)Math.Ceiling(run.RemainingSeconds(now)), run.TotalScore);
     }
 
-    private void ShowResult()
+    private void ShowResult(bool lost)
     {
         resultShown = true;
+        GameAudio.Jingle(lost ? "GameOver" : "Clear");
         timeScaleBeforeResult = Time.timeScale;
         if (run.State != StageRun.Status.Failed)
             Time.timeScale = 0f;
         ReleaseCursor();
 
         hud.SetVisible(false);
-        menu.Show(run);
+        hud.HideMessage();
+        menu.ShowResult(HasRun ? run : null, lost);
     }
 
     private static void ReleaseCursor()

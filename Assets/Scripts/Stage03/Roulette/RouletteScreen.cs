@@ -264,7 +264,7 @@ public sealed class RouletteScreen : MonoBehaviour
         var extra = new[] { ("shooter", NameOf(shooter)), ("target", NameOf(target)), ("damage", shot.damage.ToString()) };
         if (shot.live)
         {
-            Boom();
+            if (Look == null) Boom(); // with art, the scene picks its own hit sound (Fired)
             StartCoroutine(Flash(Look != null ? Look.hitColor : LiveColor));
             StartCoroutine(Shake(0.35f, 18f));
             StartCoroutine(Spray(shooter, target, true));
@@ -273,7 +273,7 @@ public sealed class RouletteScreen : MonoBehaviour
         }
         else
         {
-            Beep(880f, 0.06f);
+            if (Look == null) Beep(880f, 0.06f);
             StartCoroutine(Spray(shooter, target, false));
             yield return Say(S.blankLine, extra);
         }

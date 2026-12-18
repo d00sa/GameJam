@@ -52,6 +52,8 @@ public sealed class CafeMap : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         Vector2 start = Rect.PointToNormalized(frame.rect, point);
         // The folded illustration has a wider dark margin than the full map.
         dragging = PaperBounds.Contains(start);
+        if (dragging)
+            GameAudio.Play("PaperRustle");
     }
 
     private Rect PaperBounds => FoldCount == 0
@@ -105,6 +107,7 @@ public sealed class CafeMap : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         if (Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y)) >= threshold)
         {
             FoldCount++;
+            GameAudio.Play("PaperFold");
             if (FoldCount == 2)
                 IsCampusNear = true;
         }

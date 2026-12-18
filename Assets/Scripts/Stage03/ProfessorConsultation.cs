@@ -31,6 +31,7 @@ public sealed class ProfessorConsultation : MonoBehaviour
     {
         ui.Selected += Choose;
         affection.Changed += ui.ShowAffection;
+        affection.Changed += AffectionSound;
         Restart();
     }
 
@@ -38,6 +39,7 @@ public sealed class ProfessorConsultation : MonoBehaviour
     {
         ui.Selected -= Choose;
         affection.Changed -= ui.ShowAffection;
+        affection.Changed -= AffectionSound;
     }
 
     public void Restart()
@@ -130,6 +132,12 @@ public sealed class ProfessorConsultation : MonoBehaviour
         phase = Phase.Showdown;
         ui.Finish();
         showdown.Begin(this);
+    }
+
+    private static void AffectionSound(int value, int change)
+    {
+        if (change < 0)
+            GameAudio.Play("AffectionDown");
     }
 
     /// <summary>Change affection from outside (water gun hits, tests).</summary>

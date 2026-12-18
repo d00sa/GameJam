@@ -93,6 +93,7 @@ public sealed class BusRouteMap : MonoBehaviour, IInteractable
 
         PaintStroke(previousPointer, movement);
         previousPointer = position;
+        GameAudio.Scribble(movement.magnitude / Mathf.Max(Time.unscaledDeltaTime, 0.001f) / inkTexture.width);
     }
 
     private void PaintStroke(Vector2 start, Vector2 movement)
