@@ -140,10 +140,8 @@ internal sealed class RunMenu
         title.text = shadow.text = result ? (lost ? "게임 오버" : "게임 클리어") : "나의 하루";
         title.rectTransform.anchoredPosition = result ? new Vector2(-280, 126) : new Vector2(-240, 0);
         shadow.rectTransform.anchoredPosition = title.rectTransform.anchoredPosition + new Vector2(4, -7);
-        caption.text = result
-            ? (lost ? (run != null ? $"스테이지 {run.Stage}  ·  시간 초과" : "시간 초과") : "모든 스테이지 완료")
-            : "";
-        detail.text = result && run != null
+        caption.text = showingResult ? (lost ? $"스테이지 {run.Stage}  ·  {run.FailureReason ?? "시간 초과"}" : "모든 스테이지 완료") : "";
+        detail.text = showingResult
             ? $"1단계  {run.ScoreFor(1):N0}점     2단계  {run.ScoreFor(2):N0}점     3단계  {run.ScoreFor(3):N0}점"
             : "";
         score.text = "";
@@ -180,8 +178,6 @@ internal sealed class RunMenu
         {
             if (showingResult && keyboard.escapeKey.wasPressedThisFrame)
                 return Command.Title;
-            if (showingResult && keyboard.rKey.wasPressedThisFrame)
-                return Command.Start;
             if (showingResult && (keyboard.upArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame))
                 selectTitle = !selectTitle;
             if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame ||
