@@ -6,7 +6,7 @@ using UnityEngine.TestTools;
 
 public class GameAudioTests
 {
-    private static readonly string[] Music = { "Title", "Town", "Campus", "Cafeteria", "Battle", "Office", "Chase", "Roulette", "ProfessorBattle" };
+    private static readonly string[] Music = { "Title", "Town", "Campus", "Cafeteria", "Battle", "Office", "Chase", "Roulette", "ProfessorBattle", "GameOver", "Ending" };
     private static readonly string[] Effects =
         { "Click", "Talk", "Select", "Cursor", "Pickup", "Step", "Splash", "Squirt", "StageClear", "Clear", "GameOver", "BusEngine",
           "Encounter", "Lunge", "Hit", "HitLight", "Miss", "HpDrain", "Heal", "Faint", "BattleWin", "BattleLose", "Escape",
@@ -36,6 +36,8 @@ public class GameAudioTests
         Assert.AreEqual("Battle", GameAudio.MusicFor("Stage02_1_LunchQueue"));
         Assert.AreEqual("Office", GameAudio.MusicFor("Stage03"));
         Assert.AreEqual("Chase", GameAudio.MusicFor("Stage03_2"));
+        Assert.AreEqual("GameOver", GameAudio.MusicFor("GameOver"));
+        Assert.AreEqual("Ending", GameAudio.MusicFor("Ending"));
     }
 
     [UnityTest]
@@ -75,5 +77,21 @@ public class GameAudioTests
         var empty = SceneManager.CreateScene("AfterAudio");
         SceneManager.SetActiveScene(empty);
         yield return SceneManager.UnloadSceneAsync("Stage03");
+    }
+
+    [UnityTest]
+    public IEnumerator ResultScenesPlayTheirMusicAndCanBeHeard()
+    {
+        foreach (var scene in new[] { "GameOver", "Ending" })
+        {
+            yield return SceneManager.LoadSceneAsync(scene);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(scene, GameAudio.CurrentMusic, scene + " has its own music.");
+            int listening = 0;
+            foreach (var l in Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                if (l.isActiveAndEnabled) listening++;
+            Assert.AreEqual(1, listening, scene + ": exactly one listener, so the music is heard.");
+        }
     }
 }

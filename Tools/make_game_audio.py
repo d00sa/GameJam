@@ -142,6 +142,8 @@ def song(name, root, scale, bpm, progression, style, bars=16, seed=1, lead_duty=
     for bar in range(bars):
         deg = degs[bar % len(degs)]
         ch = chord(root, scale, deg)
+        if style.get('seventh'):
+            ch = ch + [chord(root, scale, deg + 6)[0]]
         t0 = bar * 16
         # arpeggio / pad
         if style.get('arp', True):
@@ -362,5 +364,16 @@ n = SR * 1; t = t_of(n)
 grain = noise(n) - onepole(noise(n), 0.3)
 squeak = np.sin(2 * np.pi * np.cumsum(1900 + 500 * np.sin(2 * np.pi * 7 * t)) / SR) * 0.15
 sfx('Scribble', (grain + squeak) * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * t)), 0.35)
+
+# ---------------- result screens (kept last so earlier sounds stay the same) ----------------
+# game over: slow, heavy, sinking minor line -> frustrated and sad
+lengths['GameOver'] = song('GameOver', 55, 'minor', 66, ['I', 'vi', 'iv' if False else 'IV', 'V'], dict(rhythms=R_SLOW,
+    bass=[(0, 0, 8), (8, -2, 8)], drums=[(0, 'k'), (8, 'k')], arp_pattern=[2, 1, 0, 1], arp_step=4, arp_gain=0.05,
+    tremolo=0.025, lead_gain=0.2, legato=1.0, form='ABAB'), seed=53, lead_duty=0.5)
+# ending: relaxed night, swung, soft 7th chords, gentle brushed beat
+lengths['Ending'] = song('Ending', 60, 'major', 78, ['IV', 'iii', 'ii', 'I'], dict(rhythms=R_SLOW + R_EASY[:2],
+    bass=[(0, 0, 6), (6, 7, 2), (8, 4, 4), (12, 7, 4)], drums=[(0, 'k'), (10, 'k'), (8, 'h'), (4, 'h'), (12, 'h')],
+    seventh=True, arp_pattern=[0, 2, 3, 1], arp_step=2, arp_gain=0.06, lead_gain=0.17, form='AABA'),
+    seed=61, lead_duty=0.125, swing=0.4)
 
 print({k: round(v, 1) for k, v in lengths.items()})

@@ -25,6 +25,8 @@ public sealed class GameAudio : MonoBehaviour
     private AudioSource musicA, musicB, ambience, effects, traffic, dread, scribble;
     private float scribbleSpeed, scribbleSeen = -10f;
     private Vehicle[] vehicles = new Vehicle[0];
+    private AudioListener spareEars;   // used only when a scene has no listener of its own (UI-only scenes)
+    private float nextEarCheck;
     private float nextVehicleScan;
     private bool wasApproaching;
     private readonly AudioSource[] pitched = new AudioSource[6]; // one-shots with their own pitch
@@ -65,7 +67,8 @@ public sealed class GameAudio : MonoBehaviour
         switch (scene)
         {
             case "Title": return "Title";
-            case "Ending": return "Title";
+            case "Ending": return "Ending";
+            case "GameOver": return "GameOver";
             case "Stage01_5_KookminUniversity": return "Campus";
             case "Stage02_1_LunchQueue": return "Battle";
             case "Stage03": return "Office";
@@ -124,6 +127,8 @@ public sealed class GameAudio : MonoBehaviour
 
     private void Awake()
     {
+        spareEars = gameObject.AddComponent<AudioListener>();
+        spareEars.enabled = false;
         musicA = NewSource(true);
         musicB = NewSource(true);
         ambience = NewSource(true);
@@ -165,8 +170,9 @@ public sealed class GameAudio : MonoBehaviour
         if (mode != LoadSceneMode.Single)
             return;
         string music = MusicFor(scene.name);
-        if (music != null || scene.name == "Title" || scene.name == "GameOver") // game over: silence under its jingle
+        if (music != null || scene.name == "Title")
             sceneMusic = music;
+        CheckListener();
         Listen(DialogueSystem.Existing);
         consultation = FindAnyObjectByType<ConsultationUI>();
         walker = FindAnyObjectByType<PlayerMovement>();
@@ -207,8 +213,28 @@ public sealed class GameAudio : MonoBehaviour
 
     // ---------- every frame ----------
 
+    /// <summary>True while the game's own listener stands in for a scene without one.</summary>
+    public static bool UsingSpareListener => instance != null && instance.spareEars.enabled;
+
+    // Some scenes (Ending, GameOver) are UI only and have no camera with an AudioListener: with no
+    // listener nothing is heard and Unity warns. Switch ours on only when the scene has none.
+    private void CheckListener()
+    {
+        nextEarCheck = Time.unscaledTime + 0.5f;
+        bool sceneHasOne = false;
+        foreach (var listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            if (listener != spareEars && listener.isActiveAndEnabled)
+            {
+                sceneHasOne = true;
+                break;
+            }
+        spareEars.enabled = !sceneHasOne;
+    }
+
     private void Update()
     {
+        if (Time.unscaledTime >= nextEarCheck)
+            CheckListener();
         if (ItemGetFanfare.IsOpen)
             fanfareSeenAt = Time.unscaledTime;
         UpdateMusic();
