@@ -398,6 +398,8 @@ MonoBehaviour:
   stopTime: {x: 1.2, y: 3}
   stopBell: {fileID: 11400000, guid: 3878ea351fee8504e84464fdde2e4230, type: 2}
   hurryFactor: 2.2
+  campusDistance: 300
+  congestedTravelRatio: 0.2
   rumble: 0.035
   lurch: 0.06
   passengerLurch: 0.12

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public sealed class ProfessorChase : MonoBehaviour
 {
@@ -11,6 +12,7 @@ public sealed class ProfessorChase : MonoBehaviour
     [SerializeField] private Transform professor;
     [SerializeField] private ProfessorSpriteAnimator visual;
     [SerializeField] private Transform obstacles;
+    [SerializeField] private BoxCollider exit;
     [SerializeField] private GameObject objective;
     [SerializeField, Min(0)] private float speedRatio = 0.9f;
     [SerializeField, Min(0.02f)] private float routeInterval = 0.1f;
@@ -24,16 +26,19 @@ public sealed class ProfessorChase : MonoBehaviour
     private float refreshAt;
     private float contactDistance;
     private bool enabledMove;
+    private Text objectiveText;
+    private string chaseInstruction;
 
     private void Start()
     {
-        player.UnlockAt(playerStart.position);
         var capsule = player.GetComponent<CapsuleCollider>();
         contactDistance = capsule.radius + professorRadius;
-        professor.position = professorStart.position;
         Physics.SyncTransforms();
-        route = new LabRoute(obstacles.GetComponentsInChildren<BoxCollider>(), professorRadius, professor.position.y);
-        objective.SetActive(true);
+        var walls = System.Array.FindAll(obstacles.GetComponentsInChildren<BoxCollider>(), box => !box.isTrigger);
+        route = new LabRoute(walls, professorRadius, professorStart.position.y);
+        objectiveText = objective.GetComponentInChildren<Text>(true);
+        chaseInstruction = objectiveText.text;
+        RestartChase();
 
         enabledMove = !moveAction.action.enabled;
         moveAction.action.Enable();
@@ -54,7 +59,8 @@ public sealed class ProfessorChase : MonoBehaviour
 
         State = next;
         player.LockAt(player.transform.position);
-        enabled = false;
+        if (next == Stage03State.Escaping)
+            enabled = false;
         return true;
     }
 
@@ -70,10 +76,35 @@ public sealed class ProfessorChase : MonoBehaviour
         onEscaped.Invoke();
     }
 
+    private void Update()
+    {
+        if (State == Stage03State.Caught && !GameSession.GameplayBlocked && Keyboard.current?.rKey.wasPressedThisFrame == true)
+            RestartChase();
+    }
+
+    private void RestartChase()
+    {
+        player.UnlockAt(playerStart.position);
+        professor.position = professorStart.position;
+        refreshAt = 0f;
+        State = Stage03State.Chase;
+        objectiveText.text = chaseInstruction;
+        objective.SetActive(true);
+    }
+
     private void FixedUpdate()
     {
-        if (State != Stage03State.Chase)
+        if (State != Stage03State.Chase || GameSession.GameplayBlocked)
             return;
+
+        if (exit.bounds.Contains(player.transform.position))
+        {
+            State = Stage03State.Escaped;
+            player.LockAt(player.transform.position);
+            objectiveText.text = "연구실 탈출 성공!";
+            GameSession.CompleteFinalStage();
+            return;
+        }
 
         player.SetMoveInput(moveAction.action.ReadValue<Vector2>());
         Vector3 target = player.transform.position;
@@ -83,7 +114,7 @@ public sealed class ProfessorChase : MonoBehaviour
             if (Vector3.Distance(professor.position, target) <= contactDistance)
             {
                 StopChase(Stage03State.Caught);
-                objective.SetActive(false);
+                objectiveText.text = "교수님에게 잡혔습니다  ·  R 재도전";
                 onCaught.Invoke();
                 return;
             }

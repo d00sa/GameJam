@@ -46,7 +46,7 @@ public sealed class StageDestination : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (loading || other.GetComponentInParent<PlayerInteractor>() == null)
+        if (loading || GameSession.GameplayBlocked || other.GetComponentInParent<PlayerInteractor>() == null)
             return;
 
         int destinationIndex = SceneUtility.GetBuildIndexByScenePath(destinationScenePath);

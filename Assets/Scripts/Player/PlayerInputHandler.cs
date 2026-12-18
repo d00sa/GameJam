@@ -66,7 +66,7 @@ public class PlayerInputHandler : MonoBehaviour
     private void OnInteractPerformed(InputAction.CallbackContext context)
     {
         // The professor battle reads its own keys; nothing behind it reacts to F.
-        if (ProfessorBattle.IsOpen || ItemGetFanfare.IsOpen)
+        if (GameSession.GameplayBlocked || ProfessorBattle.IsOpen || ItemGetFanfare.IsOpen || RouletteScreen.IsOpen)
         {
             return;
         }

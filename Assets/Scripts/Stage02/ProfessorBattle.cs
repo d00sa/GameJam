@@ -175,7 +175,7 @@ public sealed class ProfessorBattle : MonoBehaviour
     private void Update()
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null)
+        if (kb == null || GameSession.GameplayBlocked)
             return;
 
         bool confirm = kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame;

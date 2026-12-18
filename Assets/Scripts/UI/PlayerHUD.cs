@@ -12,9 +12,11 @@ public sealed class PlayerHUD : MonoBehaviour
 
     private double deadline;
     private int displayedSeconds = -1;
+    private GameObject timerPanel;
 
     private void Awake()
     {
+        timerPanel = timer.transform.parent.gameObject;
         StartTimer(timeLimitSeconds);
     }
 
@@ -44,6 +46,12 @@ public sealed class PlayerHUD : MonoBehaviour
 
     private void Update()
     {
+        bool showLocalTimer = !GameSession.HasRun;
+        if (timerPanel.activeSelf != showLocalTimer)
+            timerPanel.SetActive(showLocalTimer);
+        if (!showLocalTimer)
+            return;
+
         if (displayedSeconds > 0)
             RefreshTimer();
     }

@@ -31,6 +31,9 @@ public sealed class BusRideEffect : MonoBehaviour
     [SerializeField] private ItemData stopBell;
     [Tooltip("How much faster the bus goes once the driver has been 'asked nicely'.")]
     [SerializeField, Min(1f)] private float hurryFactor = 2.2f;
+    [SerializeField, Min(1f)] private float campusDistance = 300f;
+    [Tooltip("Fraction of the bus speed that counts toward the trip in normal traffic.")]
+    [SerializeField, Range(0f, 1f)] private float congestedTravelRatio = .2f;
 
     [Header("Feel")]
     [SerializeField] private float rumble = 0.035f;
@@ -52,6 +55,9 @@ public sealed class BusRideEffect : MonoBehaviour
     private float phaseEndsAt;
     private float lurchOffset;
     private float lastSpeed;
+    private float distanceTraveled;
+    private int shownProgress = -1;
+    private bool arriving;
 
     /// <summary>Current bus speed (0 when stuck in traffic).</summary>
     public float Speed { get; private set; }
@@ -112,11 +118,13 @@ public sealed class BusRideEffect : MonoBehaviour
     private void Update()
     {
         float dt = Time.deltaTime;
-        if (dt <= 0f)
+        if (dt <= 0f || arriving || GameSession.GameplayBlocked)
             return;
 
-        if (driving && NoStops)
+        bool noStops = NoStops;
+        if (noStops)
         {
+            driving = true;
             phaseEndsAt = Mathf.Max(phaseEndsAt, Time.time + 1f); // nobody rings: keep going
         }
         else if (Time.time >= phaseEndsAt)
@@ -129,6 +137,21 @@ public sealed class BusRideEffect : MonoBehaviour
         Speed = driving
             ? Mathf.MoveTowards(Speed, cruiseSpeed, acceleration * dt)
             : Mathf.MoveTowards(Speed, 0f, braking * dt);
+
+        float travelRatio = noStops || IsHurrying ? 1f : congestedTravelRatio;
+        distanceTraveled = Mathf.Min(campusDistance, distanceTraveled + Speed * dt * travelRatio);
+        int progress = Mathf.FloorToInt(100f * distanceTraveled / campusDistance);
+        if (progress != shownProgress)
+        {
+            shownProgress = progress;
+            GameSession.ShowBusProgress(progress);
+        }
+
+        if (distanceTraveled >= campusDistance && GameSession.TryTravelToCampus())
+        {
+            arriving = true;
+            return;
+        }
 
         foreach (Flow m in movers)
         {

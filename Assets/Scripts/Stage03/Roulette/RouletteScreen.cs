@@ -1,0 +1,592 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+/// <summary>
+/// Plain placeholder screen for <see cref="RouletteGame"/> (no art needed): the opponent at the top,
+/// the loaded rounds in the middle, you at the bottom, messages and a menu below.
+/// Keys: ↑↓/WS move, F/Enter/Space choose, 1~9 pick directly. Mouse works too.
+/// Open it with <see cref="Open"/>; the result comes back through the callback.
+/// </summary>
+public sealed class RouletteScreen : MonoBehaviour
+{
+    public enum Phase { Message, Choosing, Opponent, Over }
+    public enum Result { Won, Lost }
+
+    /// <summary>Tests: no waiting for keys and no animation time.</summary>
+    public static bool Instant { get; set; }
+    public static RouletteScreen Current { get; private set; }
+    public static bool IsOpen => Current != null;
+
+    public RouletteGame Game { get; private set; }
+    public Phase CurrentPhase { get; private set; } = Phase.Message;
+    public Result? Outcome { get; private set; }
+    public IReadOnlyList<string> Log => log;
+    public IReadOnlyList<string> Options => options;
+    /// <summary>Tests: the opponent waits until this is false.</summary>
+    public bool HoldOpponent { get; set; }
+
+    private RouletteSettings S => Game.Settings;
+    private Action<Result> onFinished;
+    private readonly List<string> log = new List<string>();
+    private readonly List<string> options = new List<string>();
+    private int cursor;
+    private int? choice;
+    private bool advance;
+    private PlayerInputHandler lockedInput;
+
+    // ---------- screen ----------
+    private static readonly Color Bg = new Color32(22, 24, 32, 255);
+    private static readonly Color Panel = new Color32(40, 44, 58, 255);
+    private static readonly Color Hidden = new Color32(90, 96, 112, 255);
+    private static readonly Color LiveColor = new Color32(220, 64, 64, 255);
+    private static readonly Color BlankColor = new Color32(80, 150, 230, 255);
+    private static readonly Color LifeOn = new Color32(110, 220, 120, 255);
+    private static readonly Color LifeOff = new Color32(60, 64, 76, 255);
+
+    private Font font;
+    private RectTransform root;
+    private Text title, message, moreArrow, roundsLabel;
+    private readonly Text[] names = new Text[2];
+    private readonly Text[] itemTexts = new Text[2];
+    private readonly List<Image>[] lifeCells = { new List<Image>(), new List<Image>() };
+    private RectTransform roundsRow;
+    private readonly List<Image> roundImages = new List<Image>();
+    private RectTransform menu;
+    private readonly List<Text> optionTexts = new List<Text>();
+    private Image flash;
+    private bool revealRounds;
+    private AudioSource audioSource;
+
+    /// <summary>Opens the roulette. <paramref name="finished"/> gets the result after the screen closes.</summary>
+    public static RouletteScreen Open(RouletteSettings settings, Action<Result> finished, int? seed = null)
+    {
+        if (Current != null)
+            Current.Close();
+        var go = new GameObject("Roulette");
+        var screen = go.AddComponent<RouletteScreen>();
+        screen.Game = new RouletteGame(settings, seed);
+        screen.onFinished = finished;
+        Current = screen;
+        screen.Build();
+        screen.lockedInput = FindAnyObjectByType<PlayerInputHandler>();
+        if (screen.lockedInput != null)
+            screen.lockedInput.SetMovementLocked(true);
+        screen.StartCoroutine(screen.Run());
+        return screen;
+    }
+
+    // ---------- choices (keys, mouse and tests all end up here) ----------
+
+    public void Choose(int option)
+    {
+        if (CurrentPhase != Phase.Choosing || option < 0 || option >= options.Count)
+            return;
+        cursor = option;
+        choice = option;
+    }
+
+    public void AimAtOpponent() => Choose(0);
+    public void AimAtSelf() => Choose(1);
+    public void UseItem(int slot) => Choose(2 + slot);
+    public void Advance() => advance = true;
+
+    private void Update()
+    {
+        var kb = Keyboard.current;
+        bool confirm = kb != null && (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame);
+        var mouse = Mouse.current;
+        bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
+
+        if (CurrentPhase == Phase.Message || CurrentPhase == Phase.Over)
+        {
+            if (confirm || click)
+                advance = true;
+            return;
+        }
+        if (CurrentPhase != Phase.Choosing)
+            return;
+
+        if (kb != null)
+        {
+            if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) cursor = Mathf.Max(0, cursor - 1);
+            if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) cursor = Mathf.Min(options.Count - 1, cursor + 1);
+            for (int i = 0; i < Mathf.Min(9, options.Count); i++)
+                if (kb[Key.Digit1 + i].wasPressedThisFrame)
+                    choice = cursor = i;
+            if (confirm)
+                choice = cursor;
+        }
+        if (click)
+        {
+            Vector2 point = mouse.position.ReadValue();
+            for (int i = 0; i < optionTexts.Count && i < options.Count; i++)
+                if (RectTransformUtility.RectangleContainsScreenPoint(optionTexts[i].rectTransform, point))
+                    choice = cursor = i;
+        }
+        RefreshMenu();
+    }
+
+    // ---------- the game ----------
+
+    private IEnumerator Run()
+    {
+        Refresh();
+        yield return Say(S.intro);
+        yield return Say(S.rules);
+
+        Game.Turn = RouletteGame.Side.Player;
+        while (!Game.IsOver)
+        {
+            if (Game.Rounds.Count == 0)
+                yield return LoadRounds();
+            if (Game.Turn == RouletteGame.Side.Player)
+                yield return PlayerTurn();
+            else
+                yield return OpponentTurn();
+        }
+
+        Outcome = Game.Winner == RouletteGame.Side.Player ? Result.Won : Result.Lost;
+        yield return Say(Outcome == Result.Won ? S.win : S.lose);
+        Close();
+    }
+
+    private IEnumerator LoadRounds()
+    {
+        var (live, blank) = Game.Load();
+        revealRounds = true; // show what went in, then hide it
+        Refresh();
+        Beep(660f, 0.08f);
+        yield return Say(S.loaded, ("liveCount", live.ToString()), ("blankCount", blank.ToString()));
+        revealRounds = false;
+        Refresh();
+    }
+
+    private IEnumerator PlayerTurn()
+    {
+        while (true)
+        {
+            BuildMenu();
+            CurrentPhase = Phase.Choosing;
+            choice = null;
+            while (choice == null)
+                yield return null;
+            int picked = choice.Value;
+            HideMenu();
+
+            if (picked < 2)
+            {
+                yield return Shoot(picked == 0 ? RouletteGame.Side.Opponent : RouletteGame.Side.Player);
+                yield break;
+            }
+
+            int slot = picked - 2;
+            if (!Game.CanUse(RouletteGame.Side.Player, slot))
+            {
+                yield return Say("지금은 쓸 수 없다.");
+                continue;
+            }
+            yield return DoItem(RouletteGame.Side.Player, slot);
+            if (Game.Rounds.Count == 0)
+                yield break; // reload, still your turn
+        }
+    }
+
+    private IEnumerator OpponentTurn()
+    {
+        CurrentPhase = Phase.Opponent;
+        while (HoldOpponent)
+            yield return null;
+        yield return Say(S.opponentThinking);
+        yield return Wait(0.4f);
+        for (int guard = 0; guard < 8; guard++)
+        {
+            var (slot, target) = Game.Think(RouletteGame.Side.Opponent);
+            if (slot >= 0)
+            {
+                yield return DoItem(RouletteGame.Side.Opponent, slot);
+                if (Game.Rounds.Count == 0)
+                    yield break;
+                continue;
+            }
+            yield return Shoot(target);
+            yield break;
+        }
+        yield return Shoot(RouletteGame.Side.Player);
+    }
+
+    private IEnumerator Shoot(RouletteGame.Side target)
+    {
+        var shooter = Game.Turn;
+        yield return Say(target == shooter ? S.aimsSelf : S.aims, ("shooter", NameOf(shooter)), ("target", NameOf(target)));
+        Beep(440f, 0.05f);
+        yield return Wait(0.6f); // suspense
+
+        var shot = Game.Fire(target);
+        Refresh();
+        var extra = new[] { ("shooter", NameOf(shooter)), ("target", NameOf(target)), ("damage", shot.damage.ToString()) };
+        if (shot.live)
+        {
+            Boom();
+            StartCoroutine(Flash(LiveColor));
+            StartCoroutine(Shake(0.35f, 18f));
+            yield return Say(target == RouletteGame.Side.Player ? S.hitPlayer : S.hitOpponent, extra);
+        }
+        else
+        {
+            Beep(880f, 0.06f);
+            yield return Say(S.blankLine, extra);
+        }
+
+        if (Game.IsOver)
+            yield break;
+        if (shot.nextSkipped)
+            yield return Say(S.skipped, ("target", NameOf(RouletteGame.Other(shooter))));
+        else if (shot.nextTurn == shooter)
+            yield return Say(S.extraTurn, extra);
+    }
+
+    private IEnumerator DoItem(RouletteGame.Side user, int slot)
+    {
+        var use = Game.UseItem(user, slot);
+        if (!use.used)
+            yield break;
+        Refresh();
+        Beep(990f, 0.05f);
+        bool mine = user == RouletteGame.Side.Player;
+        yield return Say(S.usedItem, ("shooter", NameOf(user)), ("item", use.item.name));
+
+        string What(bool live) => live ? S.liveName : S.blankName;
+        switch (use.item.effect)
+        {
+            case RouletteItemEffect.Peek:
+                yield return Say(mine ? $"다음 {S.roundName}은(는)… {What(use.revealed == true)}!" : "{opponent}은(는) 몰래 확인했다…");
+                break;
+            case RouletteItemEffect.Eject:
+                yield return Say($"버린 {S.roundName}은(는) {What(use.revealed == true)}이었다(였다).");
+                break;
+            case RouletteItemEffect.Heal:
+                yield return Say($"{NameOf(user)}의 {{life}} +1");
+                break;
+            case RouletteItemEffect.SkipTurn:
+                yield return Say($"{NameOf(RouletteGame.Other(user))}은(는) 다음 차례를 쉰다.");
+                break;
+            case RouletteItemEffect.DoubleDamage:
+                yield return Say("다음 {live}은(는) 피해 2배!");
+                break;
+            case RouletteItemEffect.Invert:
+                yield return Say(mine ? $"다음 {S.roundName}을(를) 뒤집었다." : "{opponent}은(는) 뭔가를 뒤집었다…");
+                break;
+        }
+    }
+
+    // ---------- helpers ----------
+
+    private string NameOf(RouletteGame.Side side) => side == RouletteGame.Side.Player ? S.playerName : S.opponentName;
+
+    public string Format(string template, params (string key, string value)[] extra)
+    {
+        if (string.IsNullOrEmpty(template))
+            return "";
+        var s = template;
+        foreach (var (key, value) in extra)
+            s = s.Replace("{" + key + "}", value);
+        s = s.Replace("{player}", S.playerName).Replace("{opponent}", S.opponentName)
+            .Replace("{live}", S.liveName).Replace("{blank}", S.blankName).Replace("{life}", S.lifeName)
+            .Replace("{round}", S.roundName).Replace("{count}", Game.Rounds.Count.ToString());
+        return KoreanJosa.Apply(s);
+    }
+
+    private IEnumerator Say(string template, params (string key, string value)[] extra)
+    {
+        string text = Format(template, extra);
+        if (string.IsNullOrEmpty(text))
+            yield break;
+        log.Add(text);
+        var before = CurrentPhase;
+        CurrentPhase = Phase.Message;
+        message.text = text;
+        if (!Instant)
+        {
+            advance = false;
+            moreArrow.enabled = true;
+            yield return null;
+            while (!advance)
+                yield return null;
+            moreArrow.enabled = false;
+        }
+        CurrentPhase = before == Phase.Opponent ? Phase.Opponent : Phase.Message;
+    }
+
+    private IEnumerator Wait(float seconds)
+    {
+        if (!Instant)
+            yield return new WaitForSeconds(seconds);
+    }
+
+    private void Close()
+    {
+        CurrentPhase = Phase.Over;
+        if (lockedInput != null)
+            lockedInput.SetMovementLocked(false);
+        lockedInput = null;
+        if (Current == this)
+            Current = null;
+        var done = onFinished;
+        onFinished = null;
+        Destroy(gameObject);
+        if (Outcome.HasValue)
+            done?.Invoke(Outcome.Value);
+    }
+
+    private void OnDestroy()
+    {
+        if (lockedInput != null)
+            lockedInput.SetMovementLocked(false);
+        if (Current == this)
+            Current = null;
+    }
+
+    // ---------- drawing ----------
+
+    private void Build()
+    {
+        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var canvas = gameObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 55;
+        var scaler = gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+
+        var bg = NewImage("Background", transform, Bg);
+        Stretch(bg.rectTransform);
+        root = new GameObject("Root", typeof(RectTransform)).GetComponent<RectTransform>();
+        root.SetParent(transform, false);
+        root.sizeDelta = new Vector2(1920f, 1080f);
+
+        title = Label(root, "", 0, 490, 1200, 60, 40, Color.white, TextAnchor.MiddleCenter);
+        BuildSide(RouletteGame.Side.Opponent, 360);
+        BuildSide(RouletteGame.Side.Player, -110);
+
+        roundsRow = new GameObject("Rounds", typeof(RectTransform)).GetComponent<RectTransform>();
+        roundsRow.SetParent(root, false);
+        roundsRow.anchoredPosition = new Vector2(0f, 130f);
+        roundsLabel = Label(root, "", 0, 40, 800, 40, 26, new Color(0.8f, 0.82f, 0.9f), TextAnchor.MiddleCenter);
+
+        var box = Rect("Message Box", -250, -370, 1300, 230, Panel);
+        message = Label(box, "", 0, 0, 1220, 180, 34, Color.white, TextAnchor.MiddleLeft);
+        moreArrow = Label(box, "▼", 600, -85, 40, 40, 28, Color.white, TextAnchor.MiddleCenter);
+        moreArrow.enabled = false;
+
+        menu = Rect("Menu", 670, -370, 500, 330, Panel);
+        menu.gameObject.SetActive(false);
+
+        flash = NewImage("Flash", transform, Color.clear);
+        Stretch(flash.rectTransform);
+    }
+
+    private void BuildSide(RouletteGame.Side side, float y)
+    {
+        int s = (int)side;
+        names[s] = Label(root, "", -300, y, 600, 50, 36, Color.white, TextAnchor.MiddleRight);
+        var cells = new GameObject("Lives", typeof(RectTransform)).GetComponent<RectTransform>();
+        cells.SetParent(root, false);
+        cells.anchoredPosition = new Vector2(40f, y);
+        for (int i = 0; i < Game.MaxLives[s]; i++)
+        {
+            var cell = NewImage("Life", cells, LifeOn);
+            cell.rectTransform.sizeDelta = new Vector2(44f, 36f);
+            cell.rectTransform.anchoredPosition = new Vector2(i * 54f, 0f);
+            lifeCells[s].Add(cell);
+        }
+        itemTexts[s] = Label(root, "", 0, y - 55, 1500, 40, 26, new Color(1f, 0.85f, 0.5f), TextAnchor.MiddleCenter);
+    }
+
+    private void Refresh()
+    {
+        if (root == null)
+            return;
+        title.text = S.title;
+        for (int s = 0; s < 2; s++)
+        {
+            var side = (RouletteGame.Side)s;
+            names[s].text = $"{NameOf(side)}  {S.lifeName}";
+            for (int i = 0; i < lifeCells[s].Count; i++)
+                lifeCells[s][i].color = i < Game.Lives[s] ? LifeOn : LifeOff;
+            var list = new List<string>();
+            foreach (int index in Game.Items[s])
+                list.Add($"[{S.items[index].name}]");
+            itemTexts[s].text = list.Count > 0 ? string.Join("  ", list) : "(아이템 없음)";
+        }
+
+        while (roundImages.Count < Game.Rounds.Count)
+        {
+            var img = NewImage("Round", roundsRow, Hidden);
+            img.rectTransform.sizeDelta = new Vector2(64f, 110f);
+            roundImages.Add(img);
+        }
+        float start = -(Game.Rounds.Count - 1) * 40f;
+        for (int i = 0; i < roundImages.Count; i++)
+        {
+            bool on = i < Game.Rounds.Count;
+            roundImages[i].gameObject.SetActive(on);
+            if (!on) continue;
+            roundImages[i].rectTransform.anchoredPosition = new Vector2(start + i * 80f, 0f);
+            roundImages[i].color = revealRounds ? (Game.Rounds[i] ? LiveColor : BlankColor) : Hidden;
+        }
+        roundsLabel.text = Game.Rounds.Count > 0
+            ? $"남은 {S.roundName} {Game.Rounds.Count}개" + (Game.DoubleDamage ? "  · 피해 2배!" : "")
+            : "";
+    }
+
+    private void BuildMenu()
+    {
+        options.Clear();
+        options.Add(Format(S.aimAtOpponent));
+        options.Add(Format(S.aimAtSelf));
+        foreach (int index in Game.Items[0])
+            options.Add($"{S.items[index].name} — {Format(S.items[index].description)}");
+        cursor = Mathf.Clamp(cursor, 0, options.Count - 1);
+
+        while (optionTexts.Count < options.Count)
+            optionTexts.Add(Label(menu, "", 0, 0, 460, 44, 26, Color.white, TextAnchor.MiddleLeft));
+        float height = Mathf.Max(330f, options.Count * 50f + 30f);
+        menu.sizeDelta = new Vector2(500f, height);
+        menu.anchoredPosition = new Vector2(670f, -370f + (height - 330f) / 2f);
+        menu.gameObject.SetActive(true);
+        RefreshMenu();
+        Refresh();
+    }
+
+    private void RefreshMenu()
+    {
+        if (menu == null || !menu.gameObject.activeSelf)
+            return;
+        float top = menu.sizeDelta.y / 2f - 40f;
+        for (int i = 0; i < optionTexts.Count; i++)
+        {
+            bool on = i < options.Count;
+            optionTexts[i].gameObject.SetActive(on);
+            if (!on) continue;
+            optionTexts[i].rectTransform.anchoredPosition = new Vector2(10f, top - i * 50f);
+            optionTexts[i].text = (i == cursor ? "▶ " : "   ") + $"{i + 1}. {options[i]}";
+            optionTexts[i].color = i == cursor ? new Color(1f, 0.9f, 0.4f) : Color.white;
+            optionTexts[i].fontSize = options[i].Length > 18 ? 20 : 26;
+        }
+    }
+
+    private void HideMenu()
+    {
+        if (menu != null)
+            menu.gameObject.SetActive(false);
+    }
+
+    private IEnumerator Flash(Color color)
+    {
+        if (Instant) yield break;
+        for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+        {
+            flash.color = new Color(color.r, color.g, color.b, 0.6f * (1f - t / 0.4f));
+            yield return null;
+        }
+        flash.color = Color.clear;
+    }
+
+    private IEnumerator Shake(float time, float strength)
+    {
+        if (Instant) yield break;
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            root.anchoredPosition = UnityEngine.Random.insideUnitCircle * strength * (1f - t / time);
+            yield return null;
+        }
+        root.anchoredPosition = Vector2.zero;
+    }
+
+    private RectTransform Rect(string name, float x, float y, float w, float h, Color color)
+    {
+        var image = NewImage(name, root, color);
+        image.rectTransform.sizeDelta = new Vector2(w, h);
+        image.rectTransform.anchoredPosition = new Vector2(x, y);
+        return image.rectTransform;
+    }
+
+    private Text Label(RectTransform parent, string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor)
+    {
+        var go = new GameObject("Text", typeof(RectTransform), typeof(Text));
+        go.transform.SetParent(parent, false);
+        var t = go.GetComponent<Text>();
+        t.font = font;
+        t.fontSize = size;
+        t.fontStyle = FontStyle.Bold;
+        t.color = color;
+        t.alignment = anchor;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
+        t.raycastTarget = false;
+        t.text = text;
+        t.rectTransform.sizeDelta = new Vector2(w, h);
+        t.rectTransform.anchoredPosition = new Vector2(x, y);
+        return t;
+    }
+
+    private static Image NewImage(string name, Transform parent, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var image = go.GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static void Stretch(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
+    // ---------- sounds made in code ----------
+
+    private void Beep(float hz, float seconds)
+    {
+        if (Instant) return;
+        const int rate = 44100;
+        int n = (int)(rate * seconds);
+        var data = new float[n];
+        for (int i = 0; i < n; i++)
+            data[i] = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * hz * i / rate)) * 0.15f * (1f - i / (float)n);
+        Play(data, rate);
+    }
+
+    private void Boom()
+    {
+        if (Instant) return;
+        const int rate = 44100;
+        int n = (int)(rate * 0.6f);
+        var data = new float[n];
+        float lp = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)rate;
+            lp += (UnityEngine.Random.Range(-1f, 1f) - lp) * 0.15f;
+            data[i] = Mathf.Clamp((lp * 2.5f + Mathf.Sin(2f * Mathf.PI * 55f * t)) * Mathf.Exp(-t * 6f) * 0.6f, -1f, 1f);
+        }
+        Play(data, rate);
+    }
+
+    private void Play(float[] data, int rate)
+    {
+        var clip = AudioClip.Create("Sfx", data.Length, 1, rate, false);
+        clip.SetData(data, 0);
+        audioSource.PlayOneShot(clip);
+    }
+}
