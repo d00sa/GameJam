@@ -69,7 +69,14 @@ public class BusInteriorTests
         Assert.IsNotNull(player);
         var passengers = Object.FindObjectsByType<Npc>();
         Assert.GreaterOrEqual(passengers.Length, 4, "Several passengers.");
-        foreach (Npc npc in passengers)
+        Npc driver = passengers.Single(n => n.DisplayName == "기사님");
+        Assert.IsNotNull(GameObject.Find("Interior/Seats and Driver Area/Driver Seat"), "The driver has a seat of their own.");
+        Assert.Less(driver.transform.position.x, -1.5f, "Driver sits on the left at the front.");
+        Assert.Less(driver.transform.position.z, passengers.Where(n => n != driver).Min(n => n.transform.position.z), "In front of every passenger.");
+        Assert.IsTrue(driver.RandomOrder);
+        Assert.Greater(driver.ConversationCount, 1);
+
+        foreach (Npc npc in passengers.Where(n => n != driver))
         {
             Assert.IsTrue(npc.RandomOrder, npc.name);
             var lines = Enumerable.Range(0, npc.ConversationCount).SelectMany(npc.GetConversation).ToArray();
@@ -78,7 +85,7 @@ public class BusInteriorTests
         }
 
         // Talking: random lines, the traffic line among them but not every time.
-        Npc first = passengers[0];
+        Npc first = passengers.First(n => n != driver);
         var seen = new System.Collections.Generic.HashSet<string>();
         DialogueSystem dialogue = DialogueSystem.Instance;
         for (int i = 0; i < 40; i++)
@@ -113,11 +120,26 @@ public class BusInteriorTests
     }
 
     [UnityTest]
+    public IEnumerator PlayerCanTalkToTheDriverFromTheFront()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage01_1_Bus");
+        var player = Object.FindFirstObjectByType<PlayerInteractor>();
+        var driver = Object.FindObjectsByType<Npc>().Single(n => n.DisplayName == "기사님");
+
+        player.GetComponent<Rigidbody>().position = new Vector3(-0.9f, 1f, driver.transform.position.z);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Assert.AreSame(driver, player.FindClosestInteractable() as Npc);
+        Assert.IsTrue(player.TryInteract());
+        Assert.AreEqual("기사님", DialogueSystem.Instance.CurrentSpeaker);
+    }
+
+    [UnityTest]
     public IEnumerator PlayerCanReachAPassengerFromTheAisle()
     {
         yield return SceneManager.LoadSceneAsync("Stage01_1_Bus");
         var player = Object.FindFirstObjectByType<PlayerInteractor>();
-        var npc = Object.FindObjectsByType<Npc>().OrderBy(n => n.transform.position.z).First();
+        var npc = Object.FindObjectsByType<Npc>().Where(n => n.DisplayName != "기사님").OrderBy(n => n.transform.position.z).First();
 
         player.GetComponent<Rigidbody>().position = new Vector3(0f, 1f, npc.transform.position.z);
         yield return new WaitForFixedUpdate();
