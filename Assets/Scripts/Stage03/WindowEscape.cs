@@ -47,10 +47,11 @@ public sealed class WindowEscape : MonoBehaviour
 
     private void Update()
     {
-        if (chase.State != Stage03State.Chase)
+        if (chase.State != Stage03State.Chase || GameSession.GameplayBlocked)
         {
-            if (chase.State == Stage03State.Caught)
-                enabled = false;
+            ready = false;
+            if (toast.activeSelf)
+                toast.SetActive(false);
             return;
         }
 

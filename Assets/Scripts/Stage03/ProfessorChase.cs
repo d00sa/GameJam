@@ -12,7 +12,6 @@ public sealed class ProfessorChase : MonoBehaviour
     [SerializeField] private Transform professor;
     [SerializeField] private ProfessorSpriteAnimator visual;
     [SerializeField] private Transform obstacles;
-    [SerializeField] private BoxCollider exit;
     [SerializeField] private GameObject objective;
     [SerializeField, Min(0)] private float speedRatio = 0.9f;
     [SerializeField, Min(0.02f)] private float routeInterval = 0.1f;
@@ -61,6 +60,8 @@ public sealed class ProfessorChase : MonoBehaviour
         player.LockAt(player.transform.position);
         if (next == Stage03State.Escaping)
             enabled = false;
+        else
+            visual.SetMotion(Vector3.zero);
         return true;
     }
 
@@ -73,6 +74,7 @@ public sealed class ProfessorChase : MonoBehaviour
 
         State = Stage03State.Escaped;
         objective.SetActive(false);
+        GameSession.CompleteFinalStage();
         onEscaped.Invoke();
     }
 
@@ -96,15 +98,6 @@ public sealed class ProfessorChase : MonoBehaviour
     {
         if (State != Stage03State.Chase || GameSession.GameplayBlocked)
             return;
-
-        if (exit.bounds.Contains(player.transform.position))
-        {
-            State = Stage03State.Escaped;
-            player.LockAt(player.transform.position);
-            objectiveText.text = "연구실 탈출 성공!";
-            GameSession.CompleteFinalStage();
-            return;
-        }
 
         player.SetMoveInput(moveAction.action.ReadValue<Vector2>());
         Vector3 target = player.transform.position;
