@@ -23,6 +23,10 @@ public sealed class WaterGunShowdown : MonoBehaviour
     [SerializeField, Min(0.1f)] private float approachSeconds = 7f;
     [Tooltip("Affection lost per splash.")]
     [SerializeField, Min(1)] private int affectionPerHit = 30;
+    [Tooltip("How big the professor gets right in front of you.")]
+    [SerializeField, Min(1f)] private float approachScale = 1.75f;
+    [Tooltip("Where his middle ends up, from the screen centre (negative = lower, so his face sits mid-screen).")]
+    [SerializeField] private float approachHeight = -330f;
     [SerializeField] private string speaker = "교수님";
     [SerializeField, TextArea] private string[] approachLines =
     {
@@ -50,6 +54,7 @@ public sealed class WaterGunShowdown : MonoBehaviour
     private int professorSibling;
     private Vector3 professorPosition;
     private Vector3 professorScale;
+    private Vector2 professorPivot;
     private bool professorMoved;
     private GameObject overlay;
     private Text overlayTitle;
@@ -179,12 +184,16 @@ public sealed class WaterGunShowdown : MonoBehaviour
             professorSibling = professor.GetSiblingIndex();
             professorPosition = professor.localPosition;
             professorScale = professor.localScale;
+            professorPivot = professor.pivot;
             professorMoved = true;
             // Step out from behind the desk (but stay under the dialogue box).
             professor.SetParent(office, true);
             professor.SetSiblingIndex(professorParent.GetSiblingIndex() + 1);
+            // Grow from his middle so he comes straight at the screen instead of spreading down-right.
+            SetPivotKeepingPlace(professor, new Vector2(0.5f, 0.5f));
         }
         Vector3 startPos = professor != null ? professor.localPosition : Vector3.zero;
+        Vector3 endPos = office != null ? (Vector3)(office.rect.center + new Vector2(0f, approachHeight)) : startPos;
         Vector3 startScale = professor != null ? professor.localScale : Vector3.one;
 
         int shown = -1;
@@ -202,8 +211,8 @@ public sealed class WaterGunShowdown : MonoBehaviour
             {
                 float step = Mathf.SmoothStep(0f, 1f, k);
                 float bob = Mathf.Abs(Mathf.Sin(t * 7f)) * 12f * (1f - k * 0.5f);
-                professor.localScale = startScale * Mathf.Lerp(1f, 2.1f, step);
-                professor.localPosition = startPos + new Vector3(0f, -Mathf.Lerp(0f, 330f, step) + bob, 0f);
+                professor.localScale = startScale * Mathf.Lerp(1f, approachScale, step);
+                professor.localPosition = Vector3.Lerp(startPos, endPos, step) + new Vector3(0f, bob, 0f);
             }
             if (waterGun != null)
                 waterGun.transform.localScale = Vector3.one * (1f + Mathf.Abs(Mathf.Sin(t * 5f)) * 0.08f);
@@ -277,8 +286,18 @@ public sealed class WaterGunShowdown : MonoBehaviour
             return;
         professor.SetParent(professorParent, true);
         professor.SetSiblingIndex(professorSibling);
+        professor.pivot = professorPivot;
         professor.localPosition = professorPosition;
         professor.localScale = professorScale;
+    }
+
+    private static void SetPivotKeepingPlace(RectTransform rt, Vector2 pivot)
+    {
+        Vector2 size = rt.rect.size;
+        Vector2 delta = pivot - rt.pivot;
+        Vector3 scale = rt.localScale;
+        rt.pivot = pivot;
+        rt.localPosition += rt.localRotation * new Vector3(delta.x * size.x * scale.x, delta.y * size.y * scale.y, 0f);
     }
 
     private void BuildOverlay()

@@ -52,6 +52,17 @@ public class WaterGunShowdownTests
         yield return StartShowdown();
         yield return new WaitForSeconds(1f);
         Assert.Greater(showdown.Professor.localScale.x, scale * 1.05f, "He's coming closer.");
+        yield return new WaitForSeconds(2.2f);
+        var corners = new Vector3[4];
+        showdown.Professor.GetWorldCorners(corners);
+        var office = showdown.Professor.parent as RectTransform;
+        var officeCorners = new Vector3[4];
+        office.GetWorldCorners(officeCorners);
+        float centerX = (corners[0].x + corners[2].x) / 2f;
+        float officeX = (officeCorners[0].x + officeCorners[2].x) / 2f;
+        float officeWidth = officeCorners[2].x - officeCorners[0].x;
+        Assert.That(Mathf.Abs(centerX - officeX), Is.LessThan(officeWidth * 0.05f), "Right in the middle, face to face.");
+        Assert.Greater(corners[1].y, (officeCorners[0].y + officeCorners[1].y) / 2f, "His head is in the upper half.");
     }
 
     [UnityTest]
