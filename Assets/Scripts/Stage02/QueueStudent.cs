@@ -1,8 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Added to each student in the lunch line by <see cref="LunchQueue"/>. Talking to them while
-/// you're not in the line: "줄을 서!" with 새치기 / 줄 서기 / 대화 끝내기. In the line they chat as usual.
+/// Routes student interactions to the first-person encounter or the queue dialogue.
 /// </summary>
 public sealed class QueueStudent : MonoBehaviour, INpcInteractionOverride
 {
@@ -10,8 +9,9 @@ public sealed class QueueStudent : MonoBehaviour, INpcInteractionOverride
 
     public bool TryInteract(PlayerInteractor interactor)
     {
-        if (Queue == null || Queue.IsPlayerQueued)
+        if (Queue == null)
             return false;
-        return Queue.Confront(transform.GetSiblingIndex(), interactor);
+        return Queue.TryEnterFirstPerson(interactor) ||
+            (!Queue.IsPlayerQueued && Queue.Confront(transform.GetSiblingIndex(), interactor));
     }
 }
