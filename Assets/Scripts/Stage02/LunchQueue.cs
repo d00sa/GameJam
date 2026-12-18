@@ -2,6 +2,8 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(BoxCollider))]
 public sealed class LunchQueue : MonoBehaviour
@@ -15,7 +17,17 @@ public sealed class LunchQueue : MonoBehaviour
     [SerializeField] private GameObject cutInHint;
     [Tooltip("How long one swap with the student in front takes.")]
     [SerializeField, Min(0f)] private float swapDuration = 0.15f;
-    [Tooltip("What the front student says when you try to cut past them. You are then sent to the back.")]
+    [Tooltip("Trying to cut past the first student starts a battle with the professor.")]
+    [SerializeField] private bool battleAtFront = true;
+    [Tooltip("Called when the player beats the professor and stands at the very front.")]
+    [SerializeField] private UnityEvent onReachedFront = new UnityEvent();
+    [Header("After beating the professor")]
+    [Tooltip("Scene to go to after winning: a scene name (e.g. Stage03) or path, and it must be in the Build Settings. " +
+             "Leave empty while the next scene doesn't exist: the player just stays at the front of the line.")]
+    [SerializeField] private string sceneAfterWin = "";
+    [Tooltip("Seconds at the front of the line before the next scene starts.")]
+    [SerializeField, Min(0f)] private float sceneLoadDelay = 1f;
+    [Tooltip("What the front student says when you lose (or, without the battle, get caught). You are then sent to the back.")]
     [TextArea(1, 2)]
     [SerializeField] private string[] caughtLines = { "새치기 하지 마세요!" };
     [Tooltip("Called when the player is caught trying to cut to the very front.")]
@@ -43,6 +55,15 @@ public sealed class LunchQueue : MonoBehaviour
     public bool IsSwapping => swapping != null;
     public float Spacing => spacing;
     public UnityEvent OnCaughtCutting => onCaughtCutting;
+    public UnityEvent OnReachedFront => onReachedFront;
+    public bool IsAtFront => queuedPlayer != null && playerSlot == activeCount;
+    public bool IsInBattle { get; private set; }
+    public bool BattleAtFront { get => battleAtFront; set => battleAtFront = value; }
+    public string SceneAfterWin { get => sceneAfterWin; set => sceneAfterWin = value; }
+    public float SceneLoadDelay { get => sceneLoadDelay; set => sceneLoadDelay = Mathf.Max(0f, value); }
+
+    /// <summary>The next scene has started loading after a win.</summary>
+    public bool IsLoadingNextScene { get; private set; }
 
     private void Awake()
     {
@@ -92,7 +113,7 @@ public sealed class LunchQueue : MonoBehaviour
     /// </summary>
     public bool CutIn()
     {
-        if (queuedPlayer == null || swapping != null || playerSlot >= activeCount)
+        if (queuedPlayer == null || swapping != null || IsInBattle || playerSlot >= activeCount)
             return false;
 
         // A conversation with the student in front ends when you push past them.
@@ -102,7 +123,15 @@ public sealed class LunchQueue : MonoBehaviour
 
         if (playerSlot == activeCount - 1)
         {
-            GetCaught(students.GetChild(playerSlot));
+            if (battleAtFront)
+            {
+                IsInBattle = true;
+                ProfessorBattle.Begin(OnBattleFinished);
+            }
+            else
+            {
+                GetCaught(students.GetChild(playerSlot));
+            }
             return true;
         }
 
@@ -126,6 +155,74 @@ public sealed class LunchQueue : MonoBehaviour
         }
 
         return true;
+    }
+
+    private void OnBattleFinished(ProfessorBattle.Result result)
+    {
+        IsInBattle = false;
+        if (queuedPlayer == null)
+            return;
+
+        switch (result)
+        {
+            case ProfessorBattle.Result.Won:
+                // The first student steps back one spot; the player takes the very front.
+                Transform first = students.GetChild(activeCount - 1);
+                first.position = slots[activeCount - 1];
+                playerSlot = activeCount;
+                queuedPlayer.LockAt(slots[activeCount]);
+                RefreshCutInHint();
+                onReachedFront.Invoke();
+                if (!string.IsNullOrWhiteSpace(sceneAfterWin))
+                    StartCoroutine(GoToNextScene(sceneAfterWin.Trim()));
+                break;
+
+            case ProfessorBattle.Result.Lost:
+                GetCaught(students.GetChild(activeCount - 1));
+                break;
+
+            default: // ran away: quietly back to the end of the line
+                ResetLine();
+                queuedPlayer.LockAt(slots[0]);
+                RefreshCutInHint();
+                break;
+        }
+    }
+
+    private IEnumerator GoToNextScene(string scene)
+    {
+        bool isPath = scene.EndsWith(".unity");
+        bool known = isPath ? SceneUtility.GetBuildIndexByScenePath(scene) >= 0 : Application.CanStreamedLevelBeLoaded(scene);
+        if (!known)
+        {
+            Debug.LogWarning($"LunchQueue: next scene '{scene}' is not in the Build Settings yet; staying here.", this);
+            yield break;
+        }
+
+        IsLoadingNextScene = true;
+        leaveQueue.Disable();
+        cutIn.Disable();
+        yield return new WaitForSeconds(sceneLoadDelay);
+
+        // Fade to black so the hallway doesn't pop away.
+        var cover = new GameObject("NextSceneFade", typeof(Canvas), typeof(Image));
+        var canvas = cover.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var image = cover.GetComponent<Image>();
+        image.rectTransform.anchorMin = Vector2.zero;
+        image.rectTransform.anchorMax = Vector2.one;
+        for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+        {
+            image.color = new Color(0f, 0f, 0f, t / 0.4f);
+            yield return null;
+        }
+        image.color = Color.black;
+
+        if (isPath)
+            SceneManager.LoadSceneAsync(SceneUtility.GetBuildIndexByScenePath(scene));
+        else
+            SceneManager.LoadSceneAsync(scene);
     }
 
     private void GetCaught(Transform frontStudent)
@@ -177,12 +274,14 @@ public sealed class LunchQueue : MonoBehaviour
 
     private void OnCutInPressed(InputAction.CallbackContext context)
     {
-        CutIn();
+        if (!ProfessorBattle.IsOpen)
+            CutIn();
     }
 
     private void LeaveQueue(InputAction.CallbackContext context)
     {
-        ReleasePlayer();
+        if (!ProfessorBattle.IsOpen)
+            ReleasePlayer();
     }
 
     /// <summary>Same as pressing Q: leave the line, from wherever you are in it.</summary>
@@ -198,6 +297,10 @@ public sealed class LunchQueue : MonoBehaviour
         if (queuedPlayer == null)
             return;
 
+        if (IsInBattle && ProfessorBattle.Current != null)
+            ProfessorBattle.Current.Close();
+        IsInBattle = false;
+
         // Everyone you cut past steps back into their own place.
         ResetLine();
 
@@ -210,7 +313,7 @@ public sealed class LunchQueue : MonoBehaviour
     private void RefreshCutInHint()
     {
         if (cutInHint != null)
-            cutInHint.SetActive(queuedPlayer != null);
+            cutInHint.SetActive(queuedPlayer != null && playerSlot < activeCount);
     }
 
     private void OnDisable()

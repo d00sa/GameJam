@@ -65,6 +65,12 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void OnInteractPerformed(InputAction.CallbackContext context)
     {
+        // The professor battle reads its own keys; nothing behind it reacts to F.
+        if (ProfessorBattle.IsOpen)
+        {
+            return;
+        }
+
         // In the first-person view F only moves a conversation on; the map behind it is not interactable.
         if (FirstPersonView.IsAnyOpen)
         {
