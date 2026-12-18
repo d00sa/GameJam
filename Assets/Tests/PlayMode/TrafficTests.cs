@@ -193,11 +193,40 @@ public class TrafficTests
             "Bus should pull back out into the lane (cars behind yield).");
     }
 
+    [UnityTest]
+    public IEnumerator PlayerCanWalkIntoTheShelterWhileTheBusIsAtTheStop()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage01");
+        var schedule = Object.FindObjectsByType<BusStopSchedule>().Single();
+        var player = Object.FindFirstObjectByType<PlayerMovement>();
+        player.GetComponent<PlayerInputHandler>().enabled = false;
+
+        yield return WaitUntilOrTimeout(() => schedule.CurrentBus != null && schedule.CurrentBus.IsStopped, 25f);
+        StoppingBus bus = schedule.CurrentBus;
+        Assert.IsTrue(bus != null && bus.IsStopped, "The bus is at the stop.");
+
+        Bounds busBounds = bus.GetComponent<Collider>().bounds;
+        const float ShelterFrontZ = -0.48f; // front of the shelter posts
+        Assert.GreaterOrEqual(ShelterFrontZ - busBounds.max.z, 1.1f, "Room for the player between the bus and the shelter.");
+
+        // From the sidewalk left of the bus, walk along the curb to the front of the shelter, then into it.
+        float stopX = schedule.transform.position.x;
+        var body = player.GetComponent<Rigidbody>();
+        body.position = new Vector3(busBounds.max.x + 1.5f, body.position.y, -1.05f);
+        player.SetMoveInput(Vector2.left);
+        yield return WaitUntilOrTimeout(() => player.transform.position.x < stopX, 4f);
+        Assert.Less(player.transform.position.x, stopX, "Walked past the bus along the curb.");
+        player.SetMoveInput(Vector2.up);
+        yield return new WaitForSeconds(0.25f);
+        player.SetMoveInput(Vector2.zero);
+        Assert.Greater(player.transform.position.z, -0.3f, "Stepped into the shelter.");
+    }
+
 #if UNITY_EDITOR
     [UnityTest]
     public IEnumerator AnotherBusMovesOverAndPassesTheParkedBus()
     {
-        const float BayOffset = 2.35f; // same as Stage01: stop at z=-2.75, lane at z=-5.1
+        const float BayOffset = 2.15f; // same as Stage01: stop at z=-2.95, lane at z=-5.1
         var parkedPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Traffic/PlayerBus.prefab");
         var busPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Traffic/Bus.prefab");
 
@@ -227,7 +256,7 @@ public class TrafficTests
         }
         Assert.IsTrue(passed, "The other bus gets past the parked bus while it waits.");
         Assert.Greater(maxSideways, 0.05f, "It moved over to fit.");
-        Assert.LessOrEqual(maxSideways, 0.5f, "Only a little, not into the oncoming lane.");
+        Assert.LessOrEqual(maxSideways, 0.6f, "Only a little, not into the oncoming lane.");
         Assert.Less(otherGo.transform.position.z, 0f, "Moved away from the bay side.");
 
         yield return WaitUntilOrTimeout(() => otherGo == null || Mathf.Abs(otherGo.transform.position.z) < 0.01f, 3f);

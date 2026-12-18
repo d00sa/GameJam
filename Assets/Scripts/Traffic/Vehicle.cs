@@ -29,7 +29,7 @@ public class Vehicle : MonoBehaviour
     [SerializeField] private float deceleration = 30f;
     [SerializeField] private float laneChangeSpeed = 2.5f;
     [Tooltip("How far a vehicle may move over (away from a bus parked in its bay) to get past it.")]
-    [SerializeField] private float maxDodge = 0.5f;
+    [SerializeField] private float maxDodge = 0.6f;
 
     private readonly RaycastHit[] hits = new RaycastHit[MaxHits];
 
