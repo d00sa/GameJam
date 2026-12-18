@@ -201,7 +201,7 @@ public sealed class GameAudio : MonoBehaviour
 
     private string WantedMusic()
     {
-        if (ProfessorBattle.IsOpen) return "Battle";
+        if (ProfessorBattle.IsOpen) return "ProfessorBattle";
         if (RouletteScreen.IsOpen) return "Roulette";
         if (showdown != null && (showdown.State == WaterGunShowdown.Status.Approaching ||
                                  showdown.State == WaterGunShowdown.Status.GameOver)) return null; // just the heartbeat
@@ -221,6 +221,15 @@ public sealed class GameAudio : MonoBehaviour
                 next.clip = clip;
                 next.volume = 0f;
                 next.Play();
+                if (wanted == "ProfessorBattle") // a battle cuts straight in, no fade
+                {
+                    next.volume = MusicVolume;
+                    if (activeMusic != null)
+                    {
+                        activeMusic.Stop();
+                        activeMusic.volume = 0f;
+                    }
+                }
             }
             activeMusic = clip != null ? next : null;
         }

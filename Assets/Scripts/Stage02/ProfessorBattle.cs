@@ -183,6 +183,8 @@ public sealed class ProfessorBattle : MonoBehaviour
 
         if (CurrentPhase == Phase.Message || CurrentPhase == Phase.Intro)
         {
+            if (confirm && CurrentPhase == Phase.Message)
+                GameAudio.Play("Cursor", 0.6f);
             if (confirm)
                 advanceRequested = true;
             return;
@@ -196,12 +198,18 @@ public sealed class ProfessorBattle : MonoBehaviour
             if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) c += c % 2 == 0 ? 1 : 0;
             if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) c -= 2;
             if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) c += 2;
-            if (count > 0 && c >= 0 && c < count)
+            if (count > 0 && c >= 0 && c < count && c != cursor)
+            {
                 cursor = c;
+                GameAudio.Play("Cursor");
+            }
             RefreshCursor();
 
             if (confirm && count > 0)
+            {
                 choice = cursor;
+                GameAudio.Play("Select");
+            }
             if (back && CurrentPhase != Phase.Commands)
                 backPressed = true;
         }
@@ -256,6 +264,7 @@ public sealed class ProfessorBattle : MonoBehaviour
                         break;
 
                     case Command.Run:
+                        GameAudio.Play("Escape");
                         yield return Say("줄 맨 뒤로 도망쳤다…");
                         yield return Finish(Result.Ran);
                         yield break;
@@ -265,6 +274,7 @@ public sealed class ProfessorBattle : MonoBehaviour
             if (ProfessorHp <= 0)
             {
                 yield return Faint(professorSprite, professorImage);
+                GameAudio.Jingle("BattleWin");
                 yield return Say($"{ProfessorName}은(는) 쓰러졌다!");
                 yield return Say($"{ProfessorName}: 허허… 자네, 먼저 먹게.");
                 yield return Finish(Result.Won);
@@ -278,6 +288,7 @@ public sealed class ProfessorBattle : MonoBehaviour
             if (PlayerHp <= 0)
             {
                 yield return Faint(playerSprite, playerImage);
+                GameAudio.Jingle("BattleLose");
                 yield return Say("정신이 아득해졌다…");
                 yield return Finish(Result.Lost);
                 yield break;
@@ -293,6 +304,7 @@ public sealed class ProfessorBattle : MonoBehaviour
 
         if (rng.NextDouble() > skill.accuracy)
         {
+            GameAudio.Play("Miss");
             yield return Say("하지만 빗나갔다!");
             yield break;
         }
@@ -520,6 +532,7 @@ public sealed class ProfessorBattle : MonoBehaviour
     private IEnumerator Intro()
     {
         CurrentPhase = Phase.Intro;
+        GameAudio.Jingle("Encounter");
         commandPanel.SetActive(false);
         professorStatus.gameObject.SetActive(false);
         playerStatus.gameObject.SetActive(false);
@@ -564,6 +577,7 @@ public sealed class ProfessorBattle : MonoBehaviour
     {
         Vector2 home = rt.anchoredPosition;
         Vector2 offset = direction.normalized * 12f * Unit;
+        GameAudio.Play("Lunge");
         yield return Tween(0.09f, k => rt.anchoredPosition = home + offset * k);
         yield return Tween(0.14f, k => rt.anchoredPosition = home + offset * (1f - k));
         rt.anchoredPosition = home;
@@ -573,6 +587,7 @@ public sealed class ProfessorBattle : MonoBehaviour
     {
         Vector2 home = rt.anchoredPosition;
         int blinks = light ? 2 : 4;
+        GameAudio.Play(light ? "HitLight" : "Hit");
         for (int i = 0; i < blinks; i++)
         {
             image.enabled = false;
@@ -588,6 +603,7 @@ public sealed class ProfessorBattle : MonoBehaviour
 
     private IEnumerator Faint(RectTransform rt, Image image)
     {
+        GameAudio.Play("Faint");
         Vector2 home = rt.anchoredPosition;
         yield return Tween(0.5f, k =>
         {
@@ -600,6 +616,10 @@ public sealed class ProfessorBattle : MonoBehaviour
     private IEnumerator DrainHp()
     {
         float fromP = shownPlayerHp, fromE = shownProfessorHp;
+        if (PlayerHp > fromP + 0.5f || ProfessorHp > fromE + 0.5f)
+            GameAudio.Play("Heal");
+        else if (PlayerHp < fromP - 0.5f || ProfessorHp < fromE - 0.5f)
+            GameAudio.Play("HpDrain");
         yield return Tween(0.45f, k =>
         {
             shownPlayerHp = Mathf.Lerp(fromP, PlayerHp, k);

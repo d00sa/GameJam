@@ -6,9 +6,10 @@ using UnityEngine.TestTools;
 
 public class GameAudioTests
 {
-    private static readonly string[] Music = { "Title", "Town", "Campus", "Cafeteria", "Battle", "Office", "Chase", "Roulette" };
+    private static readonly string[] Music = { "Title", "Town", "Campus", "Cafeteria", "Battle", "Office", "Chase", "Roulette", "ProfessorBattle" };
     private static readonly string[] Effects =
-        { "Click", "Talk", "Select", "Cursor", "Pickup", "Step", "Splash", "Squirt", "StageClear", "Clear", "GameOver", "BusEngine" };
+        { "Click", "Talk", "Select", "Cursor", "Pickup", "Step", "Splash", "Squirt", "StageClear", "Clear", "GameOver", "BusEngine",
+          "Encounter", "Lunge", "Hit", "HitLight", "Miss", "HpDrain", "Heal", "Faint", "BattleWin", "BattleLose", "Escape" };
 
     [Test]
     public void EverySoundFileIsThere()
@@ -54,6 +55,16 @@ public class GameAudioTests
         yield return null;
         yield return null;
         Assert.AreEqual("Office", GameAudio.CurrentMusic, "Back to the scene's music.");
+
+        ProfessorBattle.Instant = true;
+        var battle = ProfessorBattle.Begin(_ => { });
+        yield return null;
+        Assert.AreEqual("ProfessorBattle", GameAudio.CurrentMusic, "The professor battle has its own music.");
+        battle.Close();
+        ProfessorBattle.Instant = false;
+        yield return null;
+        yield return null;
+        Assert.AreEqual("Office", GameAudio.CurrentMusic);
 
         GameAudio.Play("Splash");
         GameAudio.Play("Talk", 0.5f, 1.2f);

@@ -244,4 +244,52 @@ n = SR * 2; t = t_of(n)
 eng = (np.sin(2 * np.pi * 42 * t) + 0.5 * np.sin(2 * np.pi * 84 * t) + 0.25 * np.sign(np.sin(2 * np.pi * 21 * t)))
 rum = onepole(noise(n), 0.02) * 3
 sfx('BusEngine', (eng * 0.6 + rum) * (1 + 0.15 * np.sin(2 * np.pi * 3 * t)), 0.5)
+# ---------------- professor battle ----------------
+lengths['ProfessorBattle'] = song('ProfessorBattle', 59, 'minor', 164, ['I', 'vii', 'vi', 'vii'], dict(rhythms=R_BUSY,
+    bass=[(i, 12 if i % 4 == 2 else 0, 2) for i in range(0, 16, 2)], drums=ROCK, fill=True, arp_step=2,
+    arp_pattern=[0, 1, 2, 1], arp_gain=0.06, lead_gain=0.21, form='ABAC'), seed=31, lead_duty=0.25)
+
+def _slide(f0, f1, n, duty, k):
+    f = f0 * (f1 / f0) ** k
+    ph = np.cumsum(f / SR)
+    return onepole(np.where((ph % 1.0) < duty, 1.0, -1.0), 0.14)
+
+# encounter: fast swirling run up, then a punchy hit
+run = np.concatenate([blip(hz(m), 0.045, 0.5, 20) for m in (64, 67, 71, 74, 76, 79, 83, 86, 83, 86, 88, 91)])
+n = int(0.5 * SR); t = t_of(n)
+punch = (np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 8) + 40) / SR) * np.exp(-t * 6) * 1.2
+         + onepole(noise(n), 0.3) * np.exp(-t * 14) * 0.5
+         + (soft(hz(71), n, 0.5) * 0.4 + triangle(hz(59), n) * 0.5) * np.exp(-t * 3))
+sfx('Encounter', np.concatenate([run, punch]), 0.45)
+
+n = int(0.16 * SR); t = t_of(n); w = np.sin(np.pi * t / t[-1])
+sfx('Lunge', (onepole(noise(n), 0.12) * (1 - w) + onepole(noise(n), 0.37) * w) * w, 0.22)
+
+def thump(dur, body, crunch):
+    n = int(dur * SR); t = t_of(n)
+    return (np.sin(2 * np.pi * np.cumsum(body * np.exp(-t * 25) + 55) / SR) * np.exp(-t * 16)
+            + onepole(noise(n), 0.45) * np.exp(-t * 28) * crunch)
+sfx('Hit', thump(0.25, 220, 0.9), 0.5)
+sfx('HitLight', thump(0.14, 160, 0.5), 0.28)
+
+n = int(0.22 * SR); t = t_of(n)
+sfx('Miss', _slide(1400, 500, n, 0.5, np.linspace(0, 1, n)) * np.exp(-t * 9) * 0.6
+    + onepole(noise(n), 0.2) * np.sin(np.pi * t / t[-1]) * 0.5, 0.22)
+
+drain = np.concatenate([blip(hz(m), 0.035, 0.5, 60) for m in (84, 83, 81, 79, 77, 76, 74, 72, 71, 69)])
+sfx('HpDrain', drain, 0.13)
+sfx('Heal', seq([blip(hz(m), 0.06, 0.5, 14) for m in (72, 76, 79, 84, 88)]), 0.24)
+
+n = int(0.7 * SR); t = t_of(n)
+sfx('Faint', _slide(700, 90, n, 0.5, np.linspace(0, 1, n) ** 0.7) * np.exp(-t * 2.5), 0.32)
+
+sfx('BattleWin', level=0.42, x=fanfare([(67, 0.5), (67, 0.5), (67, 0.5), (67, 1.5), (63, 1.5), (65, 1.5),
+                                         (67, 1), (65, 0.5), (67, 3)], 0.13))
+sfx('BattleLose', level=0.35, x=fanfare([(64, 1), (63, 1), (62, 1), (61, 3)], 0.22))
+
+steps = []
+for i in range(6):
+    n = int(0.06 * SR); steps.append(onepole(noise(n), 0.08) * np.exp(-t_of(n) * 50)); steps.append(np.zeros(int(0.03 * SR)))
+sfx('Escape', np.concatenate(steps + [_slide(900, 300, int(0.2 * SR), 0.5, np.linspace(0, 1, int(0.2 * SR))) * 0.4]), 0.22)
+
 print({k: round(v, 1) for k, v in lengths.items()})
