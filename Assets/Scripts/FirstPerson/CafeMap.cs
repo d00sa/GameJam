@@ -17,7 +17,7 @@ public sealed class CafeMap : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     public static bool IsCampusNear { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetShortcut()
+    internal static void ResetShortcut()
     {
         IsCampusNear = false;
     }

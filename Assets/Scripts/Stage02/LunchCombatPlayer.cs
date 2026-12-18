@@ -13,6 +13,7 @@ public sealed class LunchCombatPlayer : MonoBehaviour
     private const int FinisherHeal = 8;
     private const float ImpactDuration = .18f;
     private const float DamageFlashDuration = .25f;
+    private const float RetryDelay = .8f;
 
     [SerializeField] private Camera viewCamera;
     [SerializeField] private Sprite guard;
@@ -62,6 +63,7 @@ public sealed class LunchCombatPlayer : MonoBehaviour
     private float shakeStrength;
     private float hitVisibleUntil;
     private float damageFlashUntil;
+    private float retryAt;
 
     public bool IsAlive => health.IsAlive;
     public Vector3 AimPoint => transform.TransformPoint(eyeRest);
@@ -119,11 +121,14 @@ public sealed class LunchCombatPlayer : MonoBehaviour
 
     private void Update()
     {
+        if (GameSession.GameplayBlocked)
+            return;
+
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
         if (!IsAlive)
         {
-            if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
+            if (Time.unscaledTime >= retryAt || keyboard?.rKey.wasPressedThisFrame == true)
             {
                 enabled = false;
                 SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
@@ -268,7 +273,8 @@ public sealed class LunchCombatPlayer : MonoBehaviour
     private void OnDefeated()
     {
         hands.enabled = false;
-        prompt.text = "쓰러졌습니다  ·  R로 다시 시작";
+        prompt.text = "쓰러졌습니다  ·  다시 도전합니다";
+        retryAt = Time.unscaledTime + RetryDelay;
         SetCursorCapture(false);
     }
 

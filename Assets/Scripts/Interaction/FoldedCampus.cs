@@ -3,6 +3,7 @@ using UnityEngine;
 public sealed class FoldedCampus : MonoBehaviour
 {
     [SerializeField] private GameObject gate;
+    [SerializeField] private StageDestination entrance;
     [SerializeField] private Transform stationeryStore;
     [SerializeField] private Transform planter;
     [SerializeField] private Vector3 planterOffset = new Vector3(8f, 0f, -3.4f);
@@ -20,5 +21,12 @@ public sealed class FoldedCampus : MonoBehaviour
         plaza.position += shift * 0.5f;
         plaza.localScale += shift;
         gate.SetActive(true);
+
+        Bounds gateBounds = gate.GetComponent<BoxCollider>().bounds;
+        Vector3 entrancePosition = entrance.transform.position;
+        entrancePosition.x = gateBounds.center.x;
+        entrancePosition.z = gateBounds.min.z;
+        entrance.transform.position = entrancePosition;
+        entrance.gameObject.SetActive(true);
     }
 }

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-public enum Stage03State { Consultation, RageDialogue, Chase, Caught }
+public enum Stage03State { Consultation, RageDialogue, Chase, Caught, Escaped }
 
 [DefaultExecutionOrder(-50)]
 public sealed class ProfessorConsultation : MonoBehaviour
@@ -57,7 +57,8 @@ public sealed class ProfessorConsultation : MonoBehaviour
 
     private void Update()
     {
-        if (phase == Phase.Choosing || phase == Phase.Finished || Time.frameCount == choiceFrame)
+        if (GameSession.GameplayBlocked || phase == Phase.Choosing || phase == Phase.Finished ||
+            Time.frameCount == choiceFrame)
             return;
 
         if (phase == Phase.Question && line == lines.Length - 1 && !ui.Typing)
@@ -102,6 +103,7 @@ public sealed class ProfessorConsultation : MonoBehaviour
         {
             phase = Phase.Finished;
             ui.Finish();
+            GameSession.CompleteFinalStage();
             return;
         }
 
@@ -110,7 +112,7 @@ public sealed class ProfessorConsultation : MonoBehaviour
 
     private void Choose(int index)
     {
-        if (phase != Phase.Choosing)
+        if (phase != Phase.Choosing || GameSession.GameplayBlocked)
             return;
 
         choiceFrame = Time.frameCount;

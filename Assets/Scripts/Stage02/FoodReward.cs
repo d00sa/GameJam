@@ -75,7 +75,7 @@ public sealed class FoodReward : MonoBehaviour, IInteractable
 
     public void Interact(PlayerInteractor interactor)
     {
-        if (IsTaken || ItemGetFanfare.IsOpen)
+        if (IsTaken || ItemGetFanfare.IsOpen || GameSession.GameplayBlocked)
             return;
         IsTaken = true;
         transform.Find("Visual").gameObject.SetActive(false);
@@ -83,8 +83,11 @@ public sealed class FoodReward : MonoBehaviour, IInteractable
 
         ItemGetFanfare.Play(interactor, foodSprite, foodName, subtitle, () =>
         {
+            if (GameSession.GameplayBlocked)
+                return;
             Inventory.Instance.Add(item);
             onTaken.Invoke();
+            GameSession.CompleteLunch();
         });
     }
 

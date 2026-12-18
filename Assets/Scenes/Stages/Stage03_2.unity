@@ -1886,6 +1886,7 @@ MonoBehaviour:
   professorStart: {fileID: 1177062745}
   professor: {fileID: 1853799823}
   obstacles: {fileID: 1990551617}
+  exit: {fileID: 1706522917}
   objective: {fileID: 1999918945}
   speedRatio: 0.9
   routeInterval: 0.1
@@ -2527,7 +2528,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\uAD50\uC218\uB2D8\uC5D0\uAC8C \uC7A1\uD788\uC9C0 \uB9C8\uC2DC\uC624!"
+  m_Text: "교수님을 피해 연구실 출구로 도망치세요!"
 --- !u!222 &1494837516
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2689,7 +2690,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -2942,7 +2943,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -9}
+  m_AnchoredPosition: {x: 0, y: -91}
   m_SizeDelta: {x: 488, y: 55}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1999918947

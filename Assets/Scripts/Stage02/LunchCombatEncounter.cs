@@ -45,7 +45,8 @@ public sealed class LunchCombatEncounter : MonoBehaviour
 
     private void TryExit(Collider other)
     {
-        if (loading || remaining != 0 || !player.IsAlive || !other.TryGetComponent(out LunchCombatPlayer entering) || entering != player)
+        if (loading || remaining != 0 || !player.IsAlive || GameSession.GameplayBlocked ||
+            !other.TryGetComponent(out LunchCombatPlayer entering) || entering != player)
             return;
 
         if (!Application.CanStreamedLevelBeLoaded(nextScene))
