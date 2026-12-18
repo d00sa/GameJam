@@ -11,6 +11,7 @@ public class Vehicle : MonoBehaviour
     private const int MaxHits = 8;
     private const float ScanHeight = 0.5f;
     private const float ScanStartOffset = 0.05f;
+    private const float PassClearance = 0.02f;
     private const float StopDeadZone = 0.05f;
 
     [Tooltip("Length along the forward axis, used by spawners and car-following.")]
@@ -134,6 +135,19 @@ public class Vehicle : MonoBehaviour
         }
     }
 
+    /// <summary>True when <paramref name="other"/> is a bus parked in its bay far enough to the side for us to pass.</summary>
+    public bool CanSqueezePast(Vehicle other)
+    {
+        var parkedBus = other.GetComponent<StoppingBus>();
+        if (parkedBus == null || !parkedBus.IsPulledOver)
+        {
+            return false;
+        }
+
+        float sideways = Mathf.Abs(Vector3.Dot(other.body.position - body.position, laneRight));
+        return sideways >= (other.width + width) * 0.5f + PassClearance;
+    }
+
     /// <summary>Bumper-to-bumper distance to the nearest vehicle ahead in this lane (or lookAhead if none).</summary>
     private float ScanAhead(out float leaderSpeed)
     {
@@ -148,6 +162,12 @@ public class Vehicle : MonoBehaviour
         {
             var other = hits[i].collider.GetComponentInParent<Vehicle>();
             if (other == null || other == this)
+            {
+                continue;
+            }
+
+            // A bus parked in the bay is out of our lane: drive past it if we fit beside it.
+            if (CanSqueezePast(other))
             {
                 continue;
             }

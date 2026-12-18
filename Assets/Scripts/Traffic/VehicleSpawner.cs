@@ -20,13 +20,13 @@ public class VehicleSpawner : MonoBehaviour
     [SerializeField] private float speed = 8f;
     [SerializeField] private float travelDistance = 60f;
     [Tooltip("Random bumper-to-bumper gap between vehicles (min, max).")]
-    [SerializeField] private Vector2 gapRange = new Vector2(0.3f, 0.55f);
+    [SerializeField] private Vector2 gapRange = new Vector2(0.4f, 2f);
     [Tooltip("Fill the lane with vehicles when the scene starts so the road is never empty.")]
     [SerializeField] private bool prewarm = true;
 
     [Header("Rush")]
     [Tooltip("Gap range used while rush mode is on (e.g. while the player's bus waits at the stop).")]
-    [SerializeField] private Vector2 rushGapRange = new Vector2(0.3f, 0.55f);
+    [SerializeField] private Vector2 rushGapRange = new Vector2(0.4f, 2f);
 
     private const int MaxSpawnsPerFrame = 4;
     private const float MaxCatchUp = 20f;

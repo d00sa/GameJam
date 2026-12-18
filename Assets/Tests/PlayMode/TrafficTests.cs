@@ -155,7 +155,39 @@ public class TrafficTests
         Assert.AreEqual(schedule.transform.position.z, bus.transform.position.z, 0.1f, "Bus should be inside the bus bay.");
         Assert.IsTrue(spawners.All(s => s.IsRush), "Traffic should rush while the bus waits.");
 
-        yield return new WaitForSeconds(bus.StopDuration + 0.5f);
+        // While the bus waits in the bay, the cars that were queued behind it drive past it.
+        Transform westbound = spawners.Single(s => s.name.Contains("West")).transform;
+        Bounds busBounds = bus.GetComponent<Collider>().bounds;
+        float busFrontX = busBounds.min.x; // westbound drives toward -X
+        var behindBus = new System.Collections.Generic.HashSet<Vehicle>(
+            westbound.GetComponentsInChildren<Vehicle>().Where(v => v.transform.position.x > busBounds.max.x));
+        Assert.IsNotEmpty(behindBus, "Expected traffic queued behind the bus.");
+        bool someonePassed = false;
+        float waitEnd = Time.time + bus.StopDuration - 0.2f;
+        while (Time.time < waitEnd && bus.IsStopped)
+        {
+            foreach (Vehicle car in westbound.GetComponentsInChildren<Vehicle>())
+            {
+                if (car.gameObject == bus.gameObject)
+                {
+                    continue;
+                }
+
+                Bounds carBounds = car.GetComponent<Collider>().bounds;
+                Assert.IsFalse(carBounds.Intersects(busBounds), $"{car.name} drove through the parked bus.");
+                if (behindBus.Contains(car) && carBounds.max.x < busFrontX)
+                {
+                    someonePassed = true;
+                }
+            }
+            yield return null;
+        }
+        // Narrow cars squeeze past; a wide bus at the head of the queue waits behind it, like a real bus stop.
+        Vehicle firstBehind = behindBus.Where(v => v != null).OrderBy(v => v.transform.position.x).FirstOrDefault();
+        bool headCanPass = firstBehind != null && firstBehind.CanSqueezePast(bus.Vehicle);
+        Assert.IsTrue(someonePassed || !headCanPass, "Cars behind the parked bus should drive past it.");
+
+        yield return new WaitForSeconds(0.7f);
         Assert.IsTrue(spawners.All(s => !s.IsRush), "Traffic should calm down after the bus leaves.");
 
         yield return WaitUntilOrTimeout(() => bus == null || Mathf.Abs(bus.transform.position.z - WestboundLaneZ) < 0.05f, 10f);

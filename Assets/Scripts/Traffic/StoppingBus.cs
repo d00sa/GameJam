@@ -20,6 +20,8 @@ public class StoppingBus : MonoBehaviour
     [SerializeField] private float pullInDistance = 14f;
     [SerializeField] private float stopDuration = 5f;
 
+    private const float PulledOverTolerance = 0.05f;
+
     private readonly Collider[] overlaps = new Collider[16];
 
     private Vehicle vehicle;
@@ -36,6 +38,15 @@ public class StoppingBus : MonoBehaviour
 
     public Vehicle Vehicle => vehicle;
     public bool IsStopped => state == State.Stopped;
+
+    /// <summary>
+    /// True while the bus sits in the bay, out of the traffic lane. Cars behind it then drive past
+    /// instead of queueing behind it.
+    /// </summary>
+    public bool IsPulledOver =>
+        (state == State.Approaching || state == State.Stopped || state == State.WaitingToMerge)
+        && bayOffset != 0f
+        && Mathf.Abs(vehicle.LaneOffset) >= Mathf.Abs(bayOffset) - PulledOverTolerance;
     public float StopDuration => stopDuration;
 
     private void Awake()
