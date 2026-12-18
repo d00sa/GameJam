@@ -1,0 +1,58 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Reads Player/Move and Player/Interact from the project's Input Actions
+/// and forwards them to PlayerMovement and PlayerInteractor.
+/// </summary>
+[RequireComponent(typeof(PlayerMovement), typeof(PlayerInteractor))]
+public class PlayerInputHandler : MonoBehaviour
+{
+    [SerializeField] private InputActionReference moveAction;
+    [SerializeField] private InputActionReference interactAction;
+
+    private PlayerMovement movement;
+    private PlayerInteractor interactor;
+
+    private void Awake()
+    {
+        movement = GetComponent<PlayerMovement>();
+        interactor = GetComponent<PlayerInteractor>();
+    }
+
+    private void OnEnable()
+    {
+        if (moveAction == null || interactAction == null)
+        {
+            Debug.LogWarning($"[{name}] Move/Interact action is not assigned.", this);
+            return;
+        }
+
+        moveAction.action.Enable();
+        interactAction.action.performed += OnInteractPerformed;
+        interactAction.action.Enable();
+    }
+
+    private void OnDisable()
+    {
+        if (interactAction != null)
+        {
+            interactAction.action.performed -= OnInteractPerformed;
+        }
+
+        movement.SetMoveInput(Vector2.zero);
+    }
+
+    private void Update()
+    {
+        if (moveAction != null)
+        {
+            movement.SetMoveInput(moveAction.action.ReadValue<Vector2>());
+        }
+    }
+
+    private void OnInteractPerformed(InputAction.CallbackContext context)
+    {
+        interactor.TryInteract();
+    }
+}
