@@ -69,10 +69,14 @@ public class WaterGunShowdownTests
     public IEnumerator TooSlowIsGameOverAndRTriesAgain()
     {
         showdown.ApproachSeconds = 0.2f;
+        string reported = null;
+        showdown.OnGameOver.AddListener(text => reported = text);
         yield return StartShowdown();
         yield return new WaitForSeconds(0.4f);
         Assert.AreEqual(WaterGunShowdown.Status.GameOver, showdown.State);
         Assert.IsTrue(showdown.GameOverText.Contains("대학원생"));
+        Assert.AreEqual(showdown.GameOverText, reported, "Game over event fires (for a screen later).");
+        Assert.IsNull(GameObject.Find("Game Over"), "No game over screen yet.");
 
         showdown.Retry();
         yield return null;

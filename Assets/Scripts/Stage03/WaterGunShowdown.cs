@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -34,9 +35,10 @@ public sealed class WaterGunShowdown : MonoBehaviour
         "자네 같은 인재를 그냥 보낼 수는 없지.",
         "내 대학원생이 되게. 석사, 박사… 평생 내 연구실에서!!",
     };
-    [SerializeField] private string gameOverTitle = "게임 오버";
     [SerializeField, TextArea] private string tooSlowText = "교수님의 대학원생이 되었다…\n(교수님이 다가올 때 뒤쪽 물총을 클릭!)";
     [SerializeField, TextArea] private string soakedText = "흠뻑 젖은 채 교수님 연구실로 끌려갔다…";
+    [Tooltip("Game over happened (the text says why). Hook a game over screen up here later.")]
+    [SerializeField] private UnityEvent<string> onGameOver = new UnityEvent<string>();
     [SerializeField] private RouletteSettings settings = WaterGunSettings();
 
     public Status State { get; private set; }
@@ -47,6 +49,7 @@ public sealed class WaterGunShowdown : MonoBehaviour
     public string GameOverText { get; private set; }
     public RectTransform Professor => reaction != null ? reaction.Professor.rectTransform : null;
     public Button WaterGun => waterGun;
+    public UnityEvent<string> OnGameOver => onGameOver;
 
     private ProfessorConsultation consultation;
     private Coroutine approach;
@@ -56,9 +59,6 @@ public sealed class WaterGunShowdown : MonoBehaviour
     private Vector3 professorScale;
     private Vector2 professorPivot;
     private bool professorMoved;
-    private GameObject overlay;
-    private Text overlayTitle;
-    private Text overlayText;
     private AudioSource audioSource;
 
     public static RouletteSettings WaterGunSettings() => new RouletteSettings
@@ -232,10 +232,9 @@ public sealed class WaterGunShowdown : MonoBehaviour
     {
         State = Status.GameOver;
         GameOverText = detail;
-        BuildOverlay();
-        overlayTitle.text = gameOverTitle;
-        overlayText.text = detail + "\n\nR   스테이지 3 다시 하기";
-        overlay.SetActive(true);
+        // No game over screen yet: just the state, the event and R to retry.
+        Debug.Log($"[Stage 3] 게임 오버: {detail}  (R: 다시 하기)");
+        onGameOver.Invoke(detail);
     }
 
     private void Update()
@@ -270,8 +269,6 @@ public sealed class WaterGunShowdown : MonoBehaviour
         RestoreProfessor();
         if (waterGun != null)
             waterGun.transform.localScale = Vector3.one;
-        if (overlay != null)
-            overlay.SetActive(false);
         GameOverText = null;
         State = Status.Idle;
     }
@@ -298,45 +295,6 @@ public sealed class WaterGunShowdown : MonoBehaviour
         Vector3 scale = rt.localScale;
         rt.pivot = pivot;
         rt.localPosition += rt.localRotation * new Vector3(delta.x * size.x * scale.x, delta.y * size.y * scale.y, 0f);
-    }
-
-    private void BuildOverlay()
-    {
-        if (overlay != null)
-            return;
-        overlay = new GameObject("Game Over", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        overlay.transform.SetParent(transform, false);
-        var canvas = overlay.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 80;
-        var scaler = overlay.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        var dim = new GameObject("Dim", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        dim.transform.SetParent(overlay.transform, false);
-        dim.color = new Color(0.05f, 0f, 0f, 0.85f);
-        dim.rectTransform.anchorMin = Vector2.zero;
-        dim.rectTransform.anchorMax = Vector2.one;
-        dim.rectTransform.offsetMin = dim.rectTransform.offsetMax = Vector2.zero;
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        overlayTitle = OverlayText(font, 96, new Color(1f, 0.35f, 0.35f), 120f);
-        overlayText = OverlayText(font, 36, Color.white, -110f);
-    }
-
-    private Text OverlayText(Font font, int size, Color color, float y)
-    {
-        var t = new GameObject("Text", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
-        t.transform.SetParent(overlay.transform, false);
-        t.font = font;
-        t.fontSize = size;
-        t.fontStyle = FontStyle.Bold;
-        t.color = color;
-        t.alignment = TextAnchor.MiddleCenter;
-        t.horizontalOverflow = HorizontalWrapMode.Overflow;
-        t.verticalOverflow = VerticalWrapMode.Overflow;
-        t.rectTransform.sizeDelta = new Vector2(1600f, 300f);
-        t.rectTransform.anchoredPosition = new Vector2(0f, y);
-        return t;
     }
 
     private void Thump()
