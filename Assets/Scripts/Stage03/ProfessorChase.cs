@@ -9,12 +9,14 @@ public sealed class ProfessorChase : MonoBehaviour
     [SerializeField] private Transform playerStart;
     [SerializeField] private Transform professorStart;
     [SerializeField] private Transform professor;
+    [SerializeField] private ProfessorSpriteAnimator visual;
     [SerializeField] private Transform obstacles;
     [SerializeField] private GameObject objective;
     [SerializeField, Min(0)] private float speedRatio = 0.9f;
     [SerializeField, Min(0.02f)] private float routeInterval = 0.1f;
     [SerializeField, Min(0.01f)] private float professorRadius = 0.24f;
     [SerializeField] private UnityEvent onCaught;
+    [SerializeField] private UnityEvent onEscaped;
 
     public Stage03State State { get; private set; } = Stage03State.Chase;
     private LabRoute route;
@@ -33,15 +35,39 @@ public sealed class ProfessorChase : MonoBehaviour
         route = new LabRoute(obstacles.GetComponentsInChildren<BoxCollider>(), professorRadius, professor.position.y);
         objective.SetActive(true);
 
-        // Only Move is needed. The consultation's F press must never reach Interact.
         enabledMove = !moveAction.action.enabled;
         moveAction.action.Enable();
     }
 
     private void OnDisable()
     {
+        if (visual != null && visual.isActiveAndEnabled)
+            visual.SetMotion(Vector3.zero);
         if (enabledMove)
             moveAction.action.Disable();
+    }
+
+    private bool StopChase(Stage03State next)
+    {
+        if (State != Stage03State.Chase)
+            return false;
+
+        State = next;
+        player.LockAt(player.transform.position);
+        enabled = false;
+        return true;
+    }
+
+    public bool BeginEscape() => StopChase(Stage03State.Escaping);
+
+    public void FinishEscape()
+    {
+        if (State != Stage03State.Escaping)
+            return;
+
+        State = Stage03State.Escaped;
+        objective.SetActive(false);
+        onEscaped.Invoke();
     }
 
     private void FixedUpdate()
@@ -56,10 +82,8 @@ public sealed class ProfessorChase : MonoBehaviour
         {
             if (Vector3.Distance(professor.position, target) <= contactDistance)
             {
-                State = Stage03State.Caught;
-                player.LockAt(player.transform.position);
+                StopChase(Stage03State.Caught);
                 objective.SetActive(false);
-                enabled = false;
                 onCaught.Invoke();
                 return;
             }
@@ -73,7 +97,9 @@ public sealed class ProfessorChase : MonoBehaviour
             refreshAt = Time.fixedTime + routeInterval;
         }
 
-        professor.position = Vector3.MoveTowards(professor.position, waypoint,
+        Vector3 previous = professor.position;
+        professor.position = Vector3.MoveTowards(previous, waypoint,
             player.MoveSpeed * speedRatio * Time.fixedDeltaTime);
+        visual.SetMotion(professor.position - previous);
     }
 }
