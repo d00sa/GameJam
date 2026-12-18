@@ -56,6 +56,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Stages/Stage03_3_Roulette.unity
     guid: 902bea8e9c3d53c4db87965eb2e25f0e
+  - enabled: 1
+    path: Assets/Scenes/Ending.unity
+    guid: 8aebb0539664ddf439c5a51c2a8ed6f0
+  - enabled: 1
+    path: Assets/Scenes/GameOver.unity
+    guid: 610157e8134f414449bc8f6865b1d43a
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

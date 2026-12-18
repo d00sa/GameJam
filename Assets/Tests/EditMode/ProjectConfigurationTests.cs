@@ -13,6 +13,15 @@ public class ProjectConfigurationTests
         Assert.IsTrue(System.Array.Exists(enabled, scene => scene.path == "Assets/Scenes/Stages/Stage01.unity"));
     }
 
+    [TestCase("Ending")]
+    [TestCase("GameOver")]
+    public void ResultSceneIsEnabled(string name)
+    {
+        string path = $"Assets/Scenes/{name}.unity";
+        Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(path));
+        Assert.IsTrue(System.Array.Exists(EditorBuildSettings.scenes, scene => scene.enabled && scene.path == path));
+    }
+
     [Test]
     public void RenderPipelineConfigured()
     {
