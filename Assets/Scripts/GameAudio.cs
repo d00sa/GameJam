@@ -73,6 +73,7 @@ public sealed class GameAudio : MonoBehaviour
             case "Stage02_1_LunchQueue": return "Battle";
             case "Stage03": return "Office";
             case "Stage03_2": return "Chase";
+            case "Stage03_4_MainGate": return "Chase";
             case "Stage03_3_Roulette": return "Roulette";
         }
         if (scene.StartsWith("Stage01")) return "Town";

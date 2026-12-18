@@ -75,6 +75,41 @@ public sealed class BusRideEffect : MonoBehaviour
     public bool NoStops => stopBell != null && Inventory.Instance.Contains(stopBell);
 
     /// <summary>The driver floors it from now on.</summary>
+    /// <summary>The bus has reached the campus stop; the player gets off at the front door (F).</summary>
+    public bool Arrived { get; private set; }
+
+    private void ArriveAtStop()
+    {
+        Arrived = true;
+        GameSession.ShowBusArrived();
+        // The front door ("Exit") becomes something you can use; without one, just get off.
+        var door = FindDoor();
+        if (door != null)
+            door.gameObject.AddComponent<BusDoorExit>().Bus = this;
+        else
+            GetOff();
+    }
+
+    private static Transform FindDoor()
+    {
+        foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            if (t.name == "Exit" && t.GetComponent<Collider>() != null)
+                return t;
+        return null;
+    }
+
+    /// <summary>Step off at the campus stop (only once the bus has stopped there).</summary>
+    public bool GetOff()
+    {
+        if (!Arrived || arriving || !IsStopped)
+            return false;
+        if (!GameSession.TryTravelToCampus())
+            return false;
+        arriving = true;
+        GameAudio.Play("Interact");
+        return true;
+    }
+
     public void Hurry()
     {
         if (IsHurrying)
@@ -127,7 +162,11 @@ public sealed class BusRideEffect : MonoBehaviour
             return;
 
         bool noStops = directTrip || NoStops;
-        if (noStops)
+        if (Arrived)
+        {
+            driving = false; // pulled in at the campus stop: wait for the player to get off
+        }
+        else if (noStops)
         {
             driving = true;
             phaseEndsAt = Mathf.Max(phaseEndsAt, Time.time + 1f); // nobody rings: keep going
@@ -160,11 +199,8 @@ public sealed class BusRideEffect : MonoBehaviour
             GameSession.ShowBusProgress(progress);
         }
 
-        if (distanceTraveled >= campusDistance && GameSession.TryTravelToCampus())
-        {
-            arriving = true;
-            return;
-        }
+        if (distanceTraveled >= campusDistance && !Arrived)
+            ArriveAtStop();
 
         foreach (Flow m in movers)
         {
