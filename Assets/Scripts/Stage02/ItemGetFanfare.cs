@@ -406,8 +406,9 @@ public sealed class ItemGetFanfare : MonoBehaviour
             {
                 float t = i / (float)rate;
                 float env = Mathf.Exp(-t * (last ? 3.5f : 9f)) * Mathf.Clamp01(t * 200f);
-                float wave = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * notes[n] * t)) * 0.5f + Mathf.Sin(2f * Mathf.PI * notes[n] * 2f * t) * 0.3f;
-                data[start + i] += wave * env * 0.18f;
+                // soft bell-like tone (sine + a little octave), not a harsh square
+                float wave = Mathf.Sin(2f * Mathf.PI * notes[n] * t) * 0.8f + Mathf.Sin(2f * Mathf.PI * notes[n] * 2f * t) * 0.15f;
+                data[start + i] += wave * env * 0.09f;
             }
         }
         var clip = AudioClip.Create("ItemGet", length, 1, rate, false);

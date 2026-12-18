@@ -17,7 +17,7 @@ using UnityEngine.UI;
 public sealed class GameAudio : MonoBehaviour
 {
     public static float MusicVolume = 0.42f;
-    public static float SfxVolume = 0.8f;
+    public static float SfxVolume = 0.7f;
     private const float Fade = 0.8f;
 
     private static GameAudio instance;
@@ -38,6 +38,7 @@ public sealed class GameAudio : MonoBehaviour
     private WaterGunShowdown showdown;
     private float nextBlip, nextStep;
     private int lastItemCount;
+    private float fanfareSeenAt = -10f;
     private bool stepLeft;
 
     /// <summary>Name of the music playing now (null = silence).</summary>
@@ -179,7 +180,8 @@ public sealed class GameAudio : MonoBehaviour
     private void OnInventoryChanged()
     {
         int count = Inventory.Instance.Count;
-        if (count > lastItemCount)
+        // The item-get fanfare has its own tune; don't stack a pickup sound on top of it.
+        if (count > lastItemCount && !ItemGetFanfare.IsOpen && Time.unscaledTime - fanfareSeenAt > 1f)
             Play("Pickup", 0.8f);
         lastItemCount = count;
     }
@@ -188,6 +190,8 @@ public sealed class GameAudio : MonoBehaviour
 
     private void Update()
     {
+        if (ItemGetFanfare.IsOpen)
+            fanfareSeenAt = Time.unscaledTime;
         UpdateMusic();
         ClickSounds();
         TypingBlips();
@@ -260,8 +264,8 @@ public sealed class GameAudio : MonoBehaviour
             return;
         if (Time.unscaledTime < nextBlip)
             return;
-        nextBlip = Time.unscaledTime + 0.07f;
-        Play("Talk", 0.35f, Random.Range(0.9f, 1.15f));
+        nextBlip = Time.unscaledTime + 0.12f;
+        Play("Talk", 0.5f, Random.Range(0.95f, 1.08f));
     }
 
     private void Footsteps()
@@ -273,7 +277,7 @@ public sealed class GameAudio : MonoBehaviour
             return;
         nextStep = Time.time + 0.3f;
         stepLeft = !stepLeft;
-        Play("Step", 0.35f, stepLeft ? 1f : 1.12f);
+        Play("Step", 0.6f, stepLeft ? 1f : 1.08f);
     }
 
     private void BusEngine()

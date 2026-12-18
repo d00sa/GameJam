@@ -6,22 +6,31 @@ OUT = sys.argv[1]
 SR = 22050
 rng = np.random.default_rng(7)
 
-def write(path, x):
+def write(path, x, level=0.7):
+    # level = loudest point of the file (0..1). Small UI sounds are kept quiet on purpose.
     x = np.asarray(x, dtype=np.float64)
     peak = np.max(np.abs(x)) or 1.0
-    x = x / peak * 0.89
+    x = x / peak * level
     data = (np.clip(x, -1, 1) * 32767).astype('<i2')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with wave.open(path, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(data.tobytes())
 
 def t_of(n): return np.arange(n) / SR
+
+def onepole(x, k):
+    from itertools import accumulate
+    return np.fromiter(accumulate(x, lambda a, v: a + (v - a) * k), float, len(x))
 def hz(m): return 440.0 * 2 ** ((m - 69) / 12)
 
 def square(f, n, duty=0.5, vib=0.0, vibhz=5.5):
     t = t_of(n)
     ph = np.cumsum(f * (1 + vib * np.sin(2 * np.pi * vibhz * t)) / SR)
     return np.where((ph % 1.0) < duty, 1.0, -1.0)
+
+def soft(f, n, duty=0.5, vib=0.0, warmth=0.18):
+    # square wave run through a gentle low-pass: rounder, less 'beepy'
+    return onepole(square(f, n, duty, vib), warmth) * (1.2 + 0.6 * (0.18 - warmth) / 0.18)
 
 def triangle(f, n):
     ph = (np.arange(n) * f / SR) % 1.0
@@ -44,10 +53,6 @@ def lowpass(x, k):
         acc += (v - acc) * k; y[i] = acc
     return y
 
-def onepole(x, k):
-    # fast vectorised-ish one-pole using cumulative trick
-    from itertools import accumulate
-    return np.fromiter(accumulate(x, lambda a, v: a + (v - a) * k), float, len(x))
 
 # ---------------- drums ----------------
 def kick(n):
@@ -130,7 +135,7 @@ def song(name, root, scale, bpm, progression, style, bars=16, seed=1, lead_duty=
             start = (i * 2 * 16 + p)
             dur = l * sixteenth * style.get('legato', 0.9)
             nn = int(dur * SR)
-            x = square(hz(n), nn, lead_duty, vib=0.004 if l >= 4 else 0) * env(nn, 0.004, 0.06, 0.55, 0.03)
+            x = (soft(hz(n), nn, lead_duty, vib=0.004 if l >= 4 else 0, warmth=0.14) * 0.7 + triangle(hz(n), nn) * 0.5) * env(nn, 0.01, 0.08, 0.5, 0.05)
             put('lead', tswing(start), x, style.get('lead_gain', 0.22))
 
     for bar in range(bars):
@@ -144,7 +149,7 @@ def song(name, root, scale, bpm, progression, style, bars=16, seed=1, lead_duty=
             for i in range(0, 16, step):
                 n = ch[pat[(i // step) % len(pat)]] + 12
                 nn = int(step * sixteenth * 0.8 * SR)
-                put('arp', tswing(t0 + i), square(hz(n), nn, 0.125) * env(nn, 0.002, 0.05, 0.35, 0.02), style.get('arp_gain', 0.07))
+                put('arp', tswing(t0 + i), soft(hz(n), nn, 0.25, warmth=0.1) * env(nn, 0.006, 0.05, 0.3, 0.03), style.get('arp_gain', 0.07) * 0.6)
         # bass
         bass = style['bass']
         for pos, off, length in bass:
@@ -155,7 +160,7 @@ def song(name, root, scale, bpm, progression, style, bars=16, seed=1, lead_duty=
         for pos, kind in style.get('drums', []):
             if kind == 'k': put('drum', tswing(t0 + pos), kick(int(0.18 * SR)), 0.55)
             elif kind == 's': put('drum', tswing(t0 + pos), snare(int(0.14 * SR)), 0.28)
-            elif kind == 'h': put('drum', tswing(t0 + pos), hat(int(0.05 * SR)), 0.16)
+            elif kind == 'h': put('drum', tswing(t0 + pos), hat(int(0.04 * SR)), 0.08)
         if style.get('fill') and bar % 4 == 3:
             for p in (12, 13, 14, 15):
                 put('drum', tswing(t0 + p), snare(int(0.08 * SR)), 0.18)
@@ -164,8 +169,8 @@ def song(name, root, scale, bpm, progression, style, bars=16, seed=1, lead_duty=
     # tails from the end wrap round to the start, so the loop is seamless
     tail = sum(mix.values())[total:]
     out[:len(tail)] += tail
-    out = onepole(out, 0.55)
-    write(os.path.join(OUT, 'BGM', name + '.wav'), out)
+    out = onepole(out, 0.4)
+    write(os.path.join(OUT, 'BGM', name + '.wav'), out, 0.75)
     return len(out) / SR
 
 FOUR = [(0, 'k'), (4, 's'), (8, 'k'), (12, 's')] + [(i, 'h') for i in range(0, 16, 2)]
@@ -203,39 +208,40 @@ lengths['Roulette'] = song('Roulette', 57, 'minor', 108, ['I', 'IV', 'V', 'I'], 
     seed=23, lead_duty=0.25)
 
 # ---------------- sound effects ----------------
-def sfx(name, x): write(os.path.join(OUT, 'SFX', name + '.wav'), x)
+def sfx(name, x, level): write(os.path.join(OUT, 'SFX', name + '.wav'), x, level)
 def blip(f, dur, duty=0.5, decay=40):
-    n = int(dur * SR); return square(f, n, duty) * np.exp(-t_of(n) * decay)
+    n = int(dur * SR); t = t_of(n)
+    return (soft(f, n, duty, warmth=0.12) * 0.6 + np.sin(2 * np.pi * f * t) * 0.6) * np.exp(-t * decay) * np.minimum(1, t * 400)
 def seq(parts, gap=0.0):
     out = []
     for p in parts:
         out.append(p); out.append(np.zeros(int(gap * SR)))
     return np.concatenate(out)
 
-sfx('Click', blip(1400, 0.035, 0.25, 90))
-sfx('Talk', blip(760, 0.03, 0.5, 70) * 0.7)
-sfx('Select', seq([blip(660, 0.05, 0.25, 30), blip(990, 0.08, 0.25, 25)]))
-sfx('Cursor', blip(880, 0.025, 0.125, 100))
-sfx('Pickup', seq([blip(hz(m), 0.06, 0.25, 18) for m in (72, 76, 79, 84)]))
-n = int(0.07 * SR); x = onepole(noise(n), 0.08) * np.exp(-t_of(n) * 55); sfx('Step', x)
+sfx('Click', blip(900, 0.04, 0.5, 80), 0.22)
+sfx('Talk', blip(520, 0.035, 0.5, 60), 0.16)
+sfx('Select', seq([blip(587, 0.06, 0.5, 30), blip(784, 0.09, 0.5, 25)]), 0.25)
+sfx('Cursor', blip(660, 0.03, 0.5, 90), 0.14)
+sfx('Pickup', seq([blip(hz(m), 0.07, 0.5, 16) for m in (72, 76, 79)]), 0.26)
+n = int(0.07 * SR); x = onepole(noise(n), 0.05) * np.exp(-t_of(n) * 55); sfx('Step', x, 0.18)
 n = int(0.9 * SR); t = t_of(n); x = onepole(noise(n), 0.35) * np.exp(-t * 5)
 x += sum(np.sin(2 * np.pi * (600 + 900 * rng.random()) * t) * np.exp(-np.maximum(t - d, 0) * 40) * (t > d) * 0.15
          for d in rng.uniform(0.05, 0.6, 9))
-sfx('Splash', x)
-n = int(0.25 * SR); t = t_of(n); x = (noise(n) - onepole(noise(n), 0.3)) * np.exp(-t * 18) * 0.6; sfx('Squirt', x)
+sfx('Splash', onepole(x, 0.5), 0.5)
+n = int(0.25 * SR); t = t_of(n); x = onepole(noise(n) - onepole(noise(n), 0.3), 0.4) * np.exp(-t * 18); sfx('Squirt', x, 0.3)
 def fanfare(notes, beat):
     parts = []
     for m, l in notes:
         nn = int(l * beat * SR)
-        tone = square(hz(m), nn, 0.25) * env(nn, 0.004, 0.05, 0.7, 0.05) + triangle(hz(m - 12), nn) * 0.5 * env(nn)
+        tone = (soft(hz(m), nn, 0.5, warmth=0.12) * 0.6 + triangle(hz(m), nn) * 0.5) * env(nn, 0.008, 0.06, 0.6, 0.08) + triangle(hz(m - 12), nn) * 0.4 * env(nn)
         parts.append(tone)
     return np.concatenate(parts)
-sfx('StageClear', fanfare([(72, 0.5), (76, 0.5), (79, 0.5), (84, 1.5)], 0.18))
-sfx('Clear', fanfare([(67, 0.5), (72, 0.5), (76, 0.5), (79, 1), (76, 0.5), (79, 0.5), (84, 2.5)], 0.2))
-sfx('GameOver', fanfare([(67, 1), (66, 1), (65, 1), (64, 3)], 0.28))
+sfx('StageClear', level=0.4, x=fanfare([(72, 0.5), (76, 0.5), (79, 0.5), (84, 1.5)], 0.18))
+sfx('Clear', level=0.45, x=fanfare([(67, 0.5), (72, 0.5), (76, 0.5), (79, 1), (76, 0.5), (79, 0.5), (84, 2.5)], 0.2))
+sfx('GameOver', level=0.4, x=fanfare([(67, 1), (66, 1), (65, 1), (64, 3)], 0.28))
 # bus engine loop: whole number of cycles so it loops cleanly
 n = SR * 2; t = t_of(n)
 eng = (np.sin(2 * np.pi * 42 * t) + 0.5 * np.sin(2 * np.pi * 84 * t) + 0.25 * np.sign(np.sin(2 * np.pi * 21 * t)))
 rum = onepole(noise(n), 0.02) * 3
-sfx('BusEngine', (eng * 0.6 + rum) * (1 + 0.15 * np.sin(2 * np.pi * 3 * t)))
+sfx('BusEngine', (eng * 0.6 + rum) * (1 + 0.15 * np.sin(2 * np.pi * 3 * t)), 0.5)
 print({k: round(v, 1) for k, v in lengths.items()})
