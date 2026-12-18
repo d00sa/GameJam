@@ -38,13 +38,11 @@ public class ProfessorBattleTests
         if (ProfessorBattle.Current != null)
             ProfessorBattle.Current.Close();
         Inventory.Instance.Clear();
-        Scene hallway = SceneManager.GetSceneByName("Stage02_Hallway");
-        if (hallway.IsValid() && hallway.isLoaded)
-        {
-            Scene empty = SceneManager.CreateScene("AfterBattleTests" + Time.frameCount);
-            SceneManager.SetActiveScene(empty);
-            yield return SceneManager.UnloadSceneAsync(hallway);
-        }
+        Scene active = SceneManager.GetActiveScene();
+        Scene empty = SceneManager.CreateScene("AfterBattleTests" + Time.frameCount);
+        SceneManager.SetActiveScene(empty);
+        if (active.IsValid() && active.isLoaded)
+            yield return SceneManager.UnloadSceneAsync(active);
     }
 
     private ProfessorBattle StartBattle(int playerHp, int professorHp)
@@ -130,6 +128,65 @@ public class ProfessorBattleTests
         Assert.AreEqual(0, queue.StudentsAhead);
         Assert.AreEqual(1, reached);
         Assert.IsFalse(queue.CutIn(), "Nobody left to cut.");
+    }
+
+    [UnityTest]
+    public IEnumerator WinningGoesToTheNextSceneWhenOneIsSet()
+    {
+        queue.SceneAfterWin = "Stage03"; // stand-in for the real next scene
+        queue.SceneLoadDelay = 0f;
+        ProfessorBattle battle = StartBattle(40, 1);
+        yield return WaitFor(battle, ProfessorBattle.Phase.Commands);
+        battle.Choose(ProfessorBattle.Command.Fight);
+        yield return WaitFor(battle, ProfessorBattle.Phase.Skills);
+        battle.ChooseSkill(2);
+        float end = Time.realtimeSinceStartup + 10f;
+        while (SceneManager.GetActiveScene().name != "Stage03" && Time.realtimeSinceStartup < end)
+            yield return null;
+        Assert.AreEqual("Stage03", SceneManager.GetActiveScene().name);
+    }
+
+    [UnityTest]
+    public IEnumerator UnknownNextSceneJustStaysAtTheFront()
+    {
+        queue.SceneAfterWin = "NoSuchScene";
+        queue.SceneLoadDelay = 0f;
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("NoSuchScene"));
+        ProfessorBattle battle = StartBattle(40, 1);
+        yield return WaitFor(battle, ProfessorBattle.Phase.Commands);
+        battle.Choose(ProfessorBattle.Command.Fight);
+        yield return WaitFor(battle, ProfessorBattle.Phase.Skills);
+        battle.ChooseSkill(2);
+        yield return WaitUntilClosed();
+        yield return null;
+        Assert.IsTrue(queue.IsAtFront);
+        Assert.IsFalse(queue.IsLoadingNextScene);
+        Assert.AreEqual("Stage02_Hallway", SceneManager.GetActiveScene().name);
+    }
+
+    [UnityTest]
+    public IEnumerator DefaultBattleIsEasyToWin()
+    {
+        // Play real fights with the default numbers, just swinging the tray every turn.
+        int wins = 0, fights = 12;
+        for (int seed = 0; seed < fights; seed++)
+        {
+            ProfessorBattle.Result? result = null;
+            ProfessorBattle battle = ProfessorBattle.Begin(r => result = r, seed);
+            float end = Time.time + 20f;
+            while (result == null && Time.time < end)
+            {
+                if (battle != null && battle.CurrentPhase == ProfessorBattle.Phase.Commands)
+                    battle.Choose(ProfessorBattle.Command.Fight);
+                else if (battle != null && battle.CurrentPhase == ProfessorBattle.Phase.Skills)
+                    battle.ChooseSkill(1);
+                yield return null;
+            }
+            Assert.IsNotNull(result, $"Fight {seed} finished.");
+            if (result == ProfessorBattle.Result.Won)
+                wins++;
+        }
+        Assert.GreaterOrEqual(wins, fights - 1, $"Most fights are won ({wins}/{fights}).");
     }
 
     [UnityTest]

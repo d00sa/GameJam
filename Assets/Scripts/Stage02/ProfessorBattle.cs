@@ -49,17 +49,17 @@ public sealed class ProfessorBattle : MonoBehaviour
     public static readonly Skill[] Skills =
     {
         new Skill { name = "째려보기", info = "공격력 ↓", minDamage = 0, maxDamage = 0, accuracy = 1f, lowersAttack = true },
-        new Skill { name = "식판 휘두르기", info = "위력 7~11 · 명중 90", minDamage = 7, maxDamage = 11, accuracy = 0.9f },
-        new Skill { name = "출석 체크 외치기", info = "위력 3~5 · 가끔 움찔", minDamage = 3, maxDamage = 5, accuracy = 1f, flinchChance = 0.3f },
-        new Skill { name = "학식 플렉스", info = "위력 14~20 · 명중 55", minDamage = 14, maxDamage = 20, accuracy = 0.55f },
+        new Skill { name = "식판 휘두르기", info = "위력 9~13 · 명중 95", minDamage = 9, maxDamage = 13, accuracy = 0.95f },
+        new Skill { name = "출석 체크 외치기", info = "위력 5~7 · 자주 움찔", minDamage = 5, maxDamage = 7, accuracy = 1f, flinchChance = 0.5f },
+        new Skill { name = "학식 플렉스", info = "위력 14~20 · 명중 80", minDamage = 14, maxDamage = 20, accuracy = 0.8f },
     };
 
     private static readonly EnemyMove[] ProfessorMoves =
     {
-        new EnemyMove { name = "기습 퀴즈", minDamage = 4, maxDamage = 6, weight = 0.35f },
-        new EnemyMove { name = "과제 폭탄", minDamage = 6, maxDamage = 8, weight = 0.3f },
-        new EnemyMove { name = "출석 부르기", minDamage = 2, maxDamage = 3, heal = 6, weight = 0.2f },
-        new EnemyMove { name = "F 학점", minDamage = 9, maxDamage = 12, weight = 0.15f },
+        new EnemyMove { name = "기습 퀴즈", minDamage = 2, maxDamage = 4, weight = 0.4f },
+        new EnemyMove { name = "과제 폭탄", minDamage = 3, maxDamage = 5, weight = 0.3f },
+        new EnemyMove { name = "출석 부르기", minDamage = 1, maxDamage = 2, heal = 3, weight = 0.2f },
+        new EnemyMove { name = "F 학점", minDamage = 6, maxDamage = 8, weight = 0.1f },
     };
 
     private static readonly string[] Excuses =
@@ -82,8 +82,8 @@ public sealed class ProfessorBattle : MonoBehaviour
     // ---------- state ----------
     private Action<Result> onFinished;
     private System.Random rng = new System.Random();
-    private int playerMaxHp = 30;
-    private int professorMaxHp = 70;
+    private int playerMaxHp = 40;
+    private int professorMaxHp = 40;
     private float shownPlayerHp;
     private float shownProfessorHp;
     private int attackDownStacks;
@@ -334,12 +334,12 @@ public sealed class ProfessorBattle : MonoBehaviour
         yield return Say($"{PlayerName}: \"{excuse}\"");
 
         double roll = rng.NextDouble();
-        if (roll < 0.4)
+        if (roll < 0.55)
         {
             professorSkipsTurn = true;
             yield return Say($"{ProfessorName}은(는) 어이가 없어서 할 말을 잃었다!");
         }
-        else if (roll < 0.75)
+        else if (roll < 0.9)
         {
             yield return Say($"{ProfessorName}: \"핑계는 됐네.\"");
         }

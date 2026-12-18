@@ -2,6 +2,8 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(BoxCollider))]
 public sealed class LunchQueue : MonoBehaviour
@@ -19,6 +21,12 @@ public sealed class LunchQueue : MonoBehaviour
     [SerializeField] private bool battleAtFront = true;
     [Tooltip("Called when the player beats the professor and stands at the very front.")]
     [SerializeField] private UnityEvent onReachedFront = new UnityEvent();
+    [Header("After beating the professor")]
+    [Tooltip("Scene to go to after winning: a scene name (e.g. Stage03) or path, and it must be in the Build Settings. " +
+             "Leave empty while the next scene doesn't exist: the player just stays at the front of the line.")]
+    [SerializeField] private string sceneAfterWin = "";
+    [Tooltip("Seconds at the front of the line before the next scene starts.")]
+    [SerializeField, Min(0f)] private float sceneLoadDelay = 1f;
     [Tooltip("What the front student says when you lose (or, without the battle, get caught). You are then sent to the back.")]
     [TextArea(1, 2)]
     [SerializeField] private string[] caughtLines = { "새치기 하지 마세요!" };
@@ -51,6 +59,11 @@ public sealed class LunchQueue : MonoBehaviour
     public bool IsAtFront => queuedPlayer != null && playerSlot == activeCount;
     public bool IsInBattle { get; private set; }
     public bool BattleAtFront { get => battleAtFront; set => battleAtFront = value; }
+    public string SceneAfterWin { get => sceneAfterWin; set => sceneAfterWin = value; }
+    public float SceneLoadDelay { get => sceneLoadDelay; set => sceneLoadDelay = Mathf.Max(0f, value); }
+
+    /// <summary>The next scene has started loading after a win.</summary>
+    public bool IsLoadingNextScene { get; private set; }
 
     private void Awake()
     {
@@ -160,6 +173,8 @@ public sealed class LunchQueue : MonoBehaviour
                 queuedPlayer.LockAt(slots[activeCount]);
                 RefreshCutInHint();
                 onReachedFront.Invoke();
+                if (!string.IsNullOrWhiteSpace(sceneAfterWin))
+                    StartCoroutine(GoToNextScene(sceneAfterWin.Trim()));
                 break;
 
             case ProfessorBattle.Result.Lost:
@@ -172,6 +187,42 @@ public sealed class LunchQueue : MonoBehaviour
                 RefreshCutInHint();
                 break;
         }
+    }
+
+    private IEnumerator GoToNextScene(string scene)
+    {
+        bool isPath = scene.EndsWith(".unity");
+        bool known = isPath ? SceneUtility.GetBuildIndexByScenePath(scene) >= 0 : Application.CanStreamedLevelBeLoaded(scene);
+        if (!known)
+        {
+            Debug.LogWarning($"LunchQueue: next scene '{scene}' is not in the Build Settings yet; staying here.", this);
+            yield break;
+        }
+
+        IsLoadingNextScene = true;
+        leaveQueue.Disable();
+        cutIn.Disable();
+        yield return new WaitForSeconds(sceneLoadDelay);
+
+        // Fade to black so the hallway doesn't pop away.
+        var cover = new GameObject("NextSceneFade", typeof(Canvas), typeof(Image));
+        var canvas = cover.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var image = cover.GetComponent<Image>();
+        image.rectTransform.anchorMin = Vector2.zero;
+        image.rectTransform.anchorMax = Vector2.one;
+        for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+        {
+            image.color = new Color(0f, 0f, 0f, t / 0.4f);
+            yield return null;
+        }
+        image.color = Color.black;
+
+        if (isPath)
+            SceneManager.LoadSceneAsync(SceneUtility.GetBuildIndexByScenePath(scene));
+        else
+            SceneManager.LoadSceneAsync(scene);
     }
 
     private void GetCaught(Transform frontStudent)
