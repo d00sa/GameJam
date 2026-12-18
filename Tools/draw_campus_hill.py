@@ -1,5 +1,5 @@
 # Draws Assets/Sprites/KookminGate/CampusHill.png: the climb from the Kookmin gate up to 미래관.
-# World area x -24..24, z 12..53 at 20 ppu; the path continues GateHillWalk's top edge.
+# World area x -24..24, z 12..36 at 20 ppu; the path continues GateHillWalk's top edge.
 # Usage: python Tools/draw_campus_hill.py <out.png> Assets/Sprites/KookminGate
 # Keep path_center / HALF / PLAZA / BUILDING in step with CampusHillBuilder (scene colliders).
 import sys, os, math, random
@@ -8,19 +8,19 @@ from PIL import Image, ImageDraw, ImageFont
 
 OUT, GATE = sys.argv[1], sys.argv[2]
 PPU = 20
-X0, X1, Z0, Z1 = -24.0, 24.0, 12.0, 53.0
+X0, X1, Z0, Z1 = -24.0, 24.0, 12.0, 36.0
 W, H = int((X1 - X0) * PPU), int((Z1 - Z0) * PPU)
 R = random.Random(5); NR = np.random.default_rng(5)
 
-PATH_START, PATH_END = 12.9, 42.5
+PATH_START, PATH_END = 12.9, 24.5
 HALF = 3.05
-PLAZA = (-21.0, 1.5, 42.5, 46.0)        # x0, x1, z0, z1
-BUILDING_Z = 46.0
+PLAZA = (-21.0, 1.5, 24.5, 28.0)        # x0, x1, z0, z1
+BUILDING_Z = 28.0
 
 
 def path_center(z):
     t = min(max((z - PATH_START) / (PATH_END - PATH_START), 0.0), 1.0)
-    return -9.7 + 7.0 * math.sin(math.pi * t)
+    return -9.7 + 4.0 * math.sin(math.pi * t)
 
 
 def P(x, z): return (int(round((x - X0) * PPU)), int(round((Z1 - z) * PPU)))
@@ -127,22 +127,22 @@ def free(x, z, margin):
 
 # lamps along the path, alternating sides
 side = 1
-z = 15.0
+z = 15.5
 while z < PATH_END - 1:
     paste('Lamp', path_center(z) + side * (HALF + 0.9), z + 0.6)
     side = -side; z += 4.5
 # trees: scatter on the bank, keep clear of the path and plaza
 trees = []
 for _ in range(400):
-    x, z = R.uniform(-23.5, 23.5), R.uniform(14.5, 52.5)
+    x, z = R.uniform(-23.5, 23.5), R.uniform(14.5, 35.5)
     if not free(x, z, 3.4): continue
     if any((x - a) ** 2 + (z - b) ** 2 < 14 for a, b, _ in trees): continue
     trees.append((x, z, R.choice(['Pine', 'Oak', 'Maple', 'Pine'])))
-    if len(trees) > 46: break
+    if len(trees) > 28: break
 for x, z, name in sorted(trees, key=lambda t: -t[1]):
     paste(name, x, z, R.random() < 0.5)
-for _ in range(40):
-    x, z = R.uniform(-23, 23), R.uniform(13.5, 45)
+for _ in range(24):
+    x, z = R.uniform(-23, 23), R.uniform(13.5, 27)
     if free(x, z, 1.6): paste('Azalea', x, z, R.random() < 0.5)
 # flower beds either side of the plaza entrance
 for x in (PLAZA[0] + 1.6, PLAZA[1] - 1.6):

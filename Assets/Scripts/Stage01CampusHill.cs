@@ -11,7 +11,7 @@ public sealed class Stage01CampusHill : MonoBehaviour
 
     [SerializeField] private Camera followCamera;
     [SerializeField] private float minCameraZ = 0.6f;
-    [SerializeField] private float maxCameraZ = 40.1f;
+    [SerializeField] private float maxCameraZ = 24.1f;
     [SerializeField] private float cameraLead = 2f;
 
     private Transform player;
