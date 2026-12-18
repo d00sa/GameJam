@@ -30,6 +30,14 @@ public sealed class LunchQueue : MonoBehaviour
     [Tooltip("What the front student says when you lose (or, without the battle, get caught). You are then sent to the back.")]
     [TextArea(1, 2)]
     [SerializeField] private string[] caughtLines = { "새치기 하지 마세요!" };
+    [Header("Walking past the line")]
+    [Tooltip("What a student says when you talk to them (or try to walk past the line) without queuing.")]
+    [SerializeField] private string confrontLine = "줄을 서!";
+    [Tooltip("Options after that line, in order: cut in here, go to the back, end the talk.")]
+    [SerializeField] private string[] confrontOptions = { "새치기", "줄 서기", "대화 끝내기" };
+    [Tooltip("An invisible wall just past the front of the line, so nobody walks round the queue. " +
+             "Opens once you have beaten the professor.")]
+    [SerializeField] private bool blockPastTheFront = true;
     [Tooltip("Called when the player is caught trying to cut to the very front.")]
     [SerializeField] private UnityEvent onCaughtCutting = new UnityEvent();
 
@@ -42,6 +50,7 @@ public sealed class LunchQueue : MonoBehaviour
     private int activeCount;
     private int playerSlot;
     private Coroutine swapping;
+    private BoxCollider gate;
 
     /// <summary>The player is standing in the line.</summary>
     public bool IsPlayerQueued => queuedPlayer != null;
@@ -65,6 +74,15 @@ public sealed class LunchQueue : MonoBehaviour
     /// <summary>The next scene has started loading after a win.</summary>
     public bool IsLoadingNextScene { get; private set; }
 
+    /// <summary>The wall past the front of the line (null if turned off).</summary>
+    public Collider Gate => gate;
+    public string ConfrontLine => confrontLine;
+    public System.Collections.Generic.IReadOnlyList<string> ConfrontOptions => confrontOptions;
+
+    /// <summary>Student <paramref name="index"/> (0 = the one at the back, last = the first in line).</summary>
+    public Transform GetStudent(int index) => students.GetChild(index);
+    public int StudentCount => activeCount;
+
     private void Awake()
     {
         leaveQueue = new InputAction("LeaveQueue", InputActionType.Button, "<Keyboard>/q");
@@ -87,8 +105,88 @@ public sealed class LunchQueue : MonoBehaviour
         slots = new Vector3[count + 1];
         slots[0] = transform.position;
         for (int i = 0; i < count; i++)
-            slots[i + 1] = students.GetChild(i).position;
+        {
+            Transform student = students.GetChild(i);
+            slots[i + 1] = student.position;
+            if (student.GetComponent<Npc>() != null && student.GetComponent<QueueStudent>() == null)
+                student.gameObject.AddComponent<QueueStudent>().Queue = this;
+        }
+        if (blockPastTheFront)
+            BuildGate();
         RefreshCutInHint();
+    }
+
+    // A tall invisible wall across the hallway a little past the first student.
+    private void BuildGate()
+    {
+        Vector3 along = (slots[activeCount] - slots[0]).normalized;
+        if (along == Vector3.zero)
+            along = transform.right;
+        var go = new GameObject("Queue Gate");
+        // Not under the queue itself: its own trigger must not pick up this wall.
+        go.transform.SetParent(transform.parent, true);
+        go.transform.position = slots[activeCount] + along * (spacing * 0.75f) + Vector3.up;
+        go.transform.rotation = Quaternion.LookRotation(along, Vector3.up);
+        gate = go.AddComponent<BoxCollider>();
+        gate.size = new Vector3(40f, 4f, 0.4f);
+        go.AddComponent<QueueGate>().Queue = this;
+    }
+
+    /// <summary>
+    /// A student (or the gate) stops the player: "줄을 서!" with 새치기 / 줄 서기 / 대화 끝내기.
+    /// <paramref name="studentIndex"/> is who says it (and who you'd cut in front of).
+    /// </summary>
+    public bool Confront(int studentIndex, PlayerInteractor player)
+    {
+        if (player == null || queuedPlayer != null || IsInBattle || studentIndex < 0 || studentIndex >= activeCount)
+            return false;
+        DialogueSystem dialogue = DialogueSystem.Instance;
+        if (dialogue.IsOpen)
+            return false;
+
+        Npc npc = students.GetChild(studentIndex).GetComponent<Npc>();
+        string speaker = npc != null ? npc.DisplayName : "학생";
+        dialogue.ShowChoices(speaker, confrontLine, confrontOptions, choice =>
+        {
+            var movement = player.GetComponent<PlayerMovement>();
+            if (movement == null)
+                return;
+            if (choice == 0)
+                CutInFrontOf(studentIndex, movement);
+            else if (choice == 1)
+                JoinAt(movement, 0);
+        }, player, npc);
+        return true;
+    }
+
+    /// <summary>Squeeze into the line right in front of student <paramref name="studentIndex"/>.
+    /// In front of the very first student, the professor steps in.</summary>
+    public void CutInFrontOf(int studentIndex, PlayerMovement player)
+    {
+        if (queuedPlayer != null || studentIndex < 0 || studentIndex >= activeCount)
+            return;
+
+        int slot = Mathf.Min(studentIndex + 1, activeCount - 1);
+        JoinAt(player, slot);
+        if (studentIndex == activeCount - 1)
+            CutIn(); // the professor battle
+    }
+
+    // Put the player in the line at spot <slot>: everyone they're now ahead of moves back one spot.
+    private void JoinAt(PlayerMovement player, int slot)
+    {
+        if (queuedPlayer != null)
+            return;
+        ResetLine();
+        for (int i = 0; i < slot; i++)
+            students.GetChild(i).position = slots[i];
+        queuedPlayer = player;
+        playerSlot = slot;
+        player.LockAt(slots[slot]);
+        thought.SetActive(true);
+        RefreshCutInHint();
+        leaveQueue.Enable();
+        cutIn.Enable();
     }
 
     private void OnTriggerEnter(Collider other)
@@ -97,13 +195,7 @@ public sealed class LunchQueue : MonoBehaviour
             !other.TryGetComponent<PlayerMovement>(out var player) || player.IsMovementLocked)
             return;
 
-        queuedPlayer = player;
-        playerSlot = 0;
-        player.LockAt(transform.position);
-        thought.SetActive(true);
-        RefreshCutInHint();
-        leaveQueue.Enable();
-        cutIn.Enable();
+        JoinAt(player, 0);
     }
 
     /// <summary>
@@ -172,6 +264,8 @@ public sealed class LunchQueue : MonoBehaviour
                 playerSlot = activeCount;
                 queuedPlayer.LockAt(slots[activeCount]);
                 RefreshCutInHint();
+                if (gate != null)
+                    gate.enabled = false; // the way to the cafeteria is open now
                 onReachedFront.Invoke();
                 if (!string.IsNullOrWhiteSpace(sceneAfterWin))
                     StartCoroutine(GoToNextScene(sceneAfterWin.Trim()));

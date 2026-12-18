@@ -128,6 +128,7 @@ public class ProfessorBattleTests
         Assert.AreEqual(0, queue.StudentsAhead);
         Assert.AreEqual(1, reached);
         Assert.IsFalse(queue.CutIn(), "Nobody left to cut.");
+        Assert.IsFalse(queue.Gate.enabled, "The way past the line opens.");
     }
 
     [UnityTest]
