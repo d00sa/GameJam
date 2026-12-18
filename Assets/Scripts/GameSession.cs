@@ -70,9 +70,13 @@ public sealed class GameSession : MonoBehaviour
         var scene = SceneManager.GetActiveScene();
         if (scene.name == TitleScene && !menu.IsOpen)
             ShowTitle();
+        else if (IsResultScene(scene.name) && !menu.IsOpen)
+            ShowResult(scene.name == GameOverScene);
         else if (!HasRun)
             BindScene(scene.name);
     }
+
+    private static bool IsResultScene(string scene) => scene == EndingScene || scene == GameOverScene;
 
     private void ShowTitle()
     {
@@ -245,11 +249,13 @@ public sealed class GameSession : MonoBehaviour
             noticeUntil = 0d;
         }
 
-        if (run.State == StageRun.Status.TimedOut || run.State == StageRun.Status.Failed || run.IsFinished)
-        {
-            if (!resultShown && pendingScene == null)
-                ShowResult();
-        }
+        if (resultShown || pendingScene != null)
+            return;
+
+        if (run.State == StageRun.Status.TimedOut || run.State == StageRun.Status.Failed)
+            LoadStage(GameOverScene, 0);
+        else if (run.IsFinished && now >= endingAt)
+            LoadStage(EndingScene, 0);
     }
 
     private void LateUpdate()

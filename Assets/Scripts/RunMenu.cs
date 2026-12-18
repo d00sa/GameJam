@@ -140,8 +140,10 @@ internal sealed class RunMenu
         title.text = shadow.text = result ? (lost ? "게임 오버" : "게임 클리어") : "나의 하루";
         title.rectTransform.anchoredPosition = result ? new Vector2(-280, 126) : new Vector2(-240, 0);
         shadow.rectTransform.anchoredPosition = title.rectTransform.anchoredPosition + new Vector2(4, -7);
-        caption.text = showingResult ? (lost ? $"스테이지 {run.Stage}  ·  {run.FailureReason ?? "시간 초과"}" : "모든 스테이지 완료") : "";
-        detail.text = showingResult
+        caption.text = result && !lost ? "모든 스테이지 완료" : "";
+        if (result && lost && run != null)
+            caption.text = $"스테이지 {run.Stage}  ·  {run.FailureReason ?? "시간 초과"}";
+        detail.text = result && run != null
             ? $"1단계  {run.ScoreFor(1):N0}점     2단계  {run.ScoreFor(2):N0}점     3단계  {run.ScoreFor(3):N0}점"
             : "";
         score.text = "";
