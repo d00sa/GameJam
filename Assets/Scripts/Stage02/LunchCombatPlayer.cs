@@ -48,8 +48,6 @@ public sealed class LunchCombatPlayer : MonoBehaviour
     private CursorLockMode previousLock;
     private bool previousCursor;
     private Image hands;
-    private Text healthLabel;
-    private Image healthFill;
     private Text remainingLabel;
     private Text prompt;
     private Text hitMarker;
@@ -80,7 +78,6 @@ public sealed class LunchCombatPlayer : MonoBehaviour
         eyeRest = viewCamera.transform.localPosition;
         pitch = Mathf.DeltaAngle(0, viewCamera.transform.localEulerAngles.x);
         BuildHud();
-        health.Changed += OnHealthChanged;
         health.Depleted += OnDefeated;
         effects = gameObject.AddComponent<AudioSource>();
         effects.playOnAwake = false;
@@ -130,7 +127,7 @@ public sealed class LunchCombatPlayer : MonoBehaviour
         var mouse = Mouse.current;
         if (!IsAlive)
         {
-            if (Time.unscaledTime >= retryAt || keyboard?.rKey.wasPressedThisFrame == true)
+            if (Time.unscaledTime >= retryAt)
             {
                 enabled = false;
                 SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
@@ -267,19 +264,6 @@ public sealed class LunchCombatPlayer : MonoBehaviour
         }
     }
 
-    private void Start()
-    {
-        OnHealthChanged(health.Current, health.Maximum);
-    }
-
-    private void OnHealthChanged(int current, int maximum)
-    {
-        float fraction = (float)current / maximum;
-        healthFill.rectTransform.anchorMax = new Vector2(fraction, 1f);
-        healthFill.color = fraction <= .3f ? new Color32(200, 46, 51, 255) : new Color32(15, 133, 95, 255);
-        healthLabel.text = $"체력  {current} / {maximum}";
-    }
-
     private void OnDefeated()
     {
         hands.enabled = false;
@@ -325,19 +309,7 @@ public sealed class LunchCombatPlayer : MonoBehaviour
         hitMarker = MakeLabel("×", new Vector2(.5f, .5f), Vector2.zero, new Vector2(52, 52), 35);
         hitMarker.color = Color.clear;
         var topLeft = new Vector2(0, 1);
-        var barCenter = new Vector2(140, -40);
-        var barSize = new Vector2(240, 36);
-        var track = new GameObject("Health Bar", typeof(Image)).GetComponent<Image>();
-        Place(track.rectTransform, topLeft, barCenter, barSize);
-        track.color = new Color32(20, 26, 38, 240);
-        track.raycastTarget = false;
-        healthFill = new GameObject("Health Fill", typeof(Image)).GetComponent<Image>();
-        healthFill.rectTransform.SetParent(track.transform, false);
-        healthFill.rectTransform.anchorMin = Vector2.zero;
-        healthFill.rectTransform.offsetMin = healthFill.rectTransform.offsetMax = Vector2.zero;
-        healthFill.raycastTarget = false;
-        healthLabel = MakeLabel("", topLeft, barCenter, barSize, 20);
-        remainingLabel = MakeLabel("", topLeft, new Vector2(140, -77), new Vector2(240, 30), 19);
+        remainingLabel = MakeLabel("", topLeft, new Vector2(145, -146), new Vector2(240, 30), 19);
         remainingLabel.alignment = TextAnchor.MiddleLeft;
         prompt = MakeLabel("", new Vector2(.5f, .5f), new Vector2(0, -64), new Vector2(660, 50), 28);
     }
@@ -368,7 +340,6 @@ public sealed class LunchCombatPlayer : MonoBehaviour
     {
         if (health != null)
         {
-            health.Changed -= OnHealthChanged;
             health.Depleted -= OnDefeated;
         }
         if (hud != null) Destroy(hud.gameObject);

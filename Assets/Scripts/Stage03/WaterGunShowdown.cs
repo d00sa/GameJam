@@ -2,14 +2,13 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
 /// Stage 3, full affection: the professor stops talking and slowly comes at you to make you his grad student.
 /// Click the water gun on the cabinet in time and it turns into a water-gun roulette facing the professor;
 /// every splash on him knocks his affection down. Get it below zero and he snaps (the usual rage → chase).
-/// Too slow, or soaked first: game over (R to try Stage 3 again).
+/// Too slow, or soaked first: game over.
 /// </summary>
 public sealed class WaterGunShowdown : MonoBehaviour
 {
@@ -237,15 +236,8 @@ public sealed class WaterGunShowdown : MonoBehaviour
     {
         State = Status.GameOver;
         GameOverText = detail;
-        // No game over screen yet: just the state, the event and R to retry.
-        Debug.Log($"[Stage 3] 게임 오버: {detail}  (R: 다시 하기)");
+        GameSession.FailStage(detail == tooSlowText ? "물총 획득 실패" : "물총 대결 패배");
         onGameOver.Invoke(detail);
-    }
-
-    private void Update()
-    {
-        if (State == Status.GameOver && Keyboard.current?.rKey.wasPressedThisFrame == true)
-            Retry();
     }
 
     /// <summary>After a game over: back to the start of the consultation.</summary>

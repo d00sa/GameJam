@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 public sealed class ProfessorChase : MonoBehaviour
 {
@@ -25,8 +24,6 @@ public sealed class ProfessorChase : MonoBehaviour
     private float refreshAt;
     private float contactDistance;
     private bool enabledMove;
-    private Text objectiveText;
-    private string chaseInstruction;
 
     private void Start()
     {
@@ -35,9 +32,9 @@ public sealed class ProfessorChase : MonoBehaviour
         Physics.SyncTransforms();
         var walls = System.Array.FindAll(obstacles.GetComponentsInChildren<BoxCollider>(), box => !box.isTrigger);
         route = new LabRoute(walls, professorRadius, professorStart.position.y);
-        objectiveText = objective.GetComponentInChildren<Text>(true);
-        chaseInstruction = objectiveText.text;
-        RestartChase();
+        player.UnlockAt(playerStart.position);
+        professor.position = professorStart.position;
+        objective.SetActive(true);
 
         enabledMove = !moveAction.action.enabled;
         moveAction.action.Enable();
@@ -78,22 +75,6 @@ public sealed class ProfessorChase : MonoBehaviour
         onEscaped.Invoke();
     }
 
-    private void Update()
-    {
-        if (State == Stage03State.Caught && !GameSession.GameplayBlocked && Keyboard.current?.rKey.wasPressedThisFrame == true)
-            RestartChase();
-    }
-
-    private void RestartChase()
-    {
-        player.UnlockAt(playerStart.position);
-        professor.position = professorStart.position;
-        refreshAt = 0f;
-        State = Stage03State.Chase;
-        objectiveText.text = chaseInstruction;
-        objective.SetActive(true);
-    }
-
     private void FixedUpdate()
     {
         if (State != Stage03State.Chase || GameSession.GameplayBlocked)
@@ -107,7 +88,8 @@ public sealed class ProfessorChase : MonoBehaviour
             if (Vector3.Distance(professor.position, target) <= contactDistance)
             {
                 StopChase(Stage03State.Caught);
-                objectiveText.text = "교수님에게 잡혔습니다  ·  R 재도전";
+                objective.SetActive(false);
+                GameSession.FailStage("교수님에게 잡혔습니다");
                 onCaught.Invoke();
                 return;
             }

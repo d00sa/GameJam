@@ -125,6 +125,9 @@ public sealed class RouletteScreen : MonoBehaviour
 
     private void Update()
     {
+        if (GameSession.GameplayBlocked)
+            return;
+
         var kb = Keyboard.current;
         bool confirm = kb != null && (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame);
         var mouse = Mouse.current;
@@ -448,8 +451,8 @@ public sealed class RouletteScreen : MonoBehaviour
             Rect("Rounds Shade", 640, 215, 560, 170, shade);
         }
 
-        title = Label(root, "", 0, 505, 1200, 50, 36, Color.white, TextAnchor.MiddleCenter);
-        BuildSide(RouletteGame.Side.Opponent, art ? 455 : 360);
+        title = Label(root, "", 0, 338, 1200, 50, 36, Color.white, TextAnchor.MiddleCenter);
+        BuildSide(RouletteGame.Side.Opponent, art ? 463 : 276, art ? 635 : 0);
         BuildSide(RouletteGame.Side.Player, art ? 245 : -110, art ? -620 : 0);
 
         roundsRow = new GameObject("Rounds", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -478,7 +481,7 @@ public sealed class RouletteScreen : MonoBehaviour
         var cells = new GameObject("Lives", typeof(RectTransform)).GetComponent<RectTransform>();
         cells.SetParent(root, false);
         cells.anchoredPosition = new Vector2(x + 90f, y);
-        for (int i = 0; i < Game.MaxLives[s]; i++)
+        for (int i = 0; side == RouletteGame.Side.Opponent && i < Game.MaxLives[s]; i++)
         {
             var cell = NewImage("Life", cells, LifeOn);
             cell.rectTransform.sizeDelta = new Vector2(44f, 36f);
@@ -496,7 +499,8 @@ public sealed class RouletteScreen : MonoBehaviour
         for (int s = 0; s < 2; s++)
         {
             var side = (RouletteGame.Side)s;
-            names[s].text = LifeLabel != null ? LifeLabel(side) : $"{NameOf(side)}  {S.lifeName}";
+            names[s].text = side == RouletteGame.Side.Player ? NameOf(side) :
+                LifeLabel != null ? LifeLabel(side) : $"{NameOf(side)}  {S.lifeName}";
             for (int i = 0; i < lifeCells[s].Count; i++)
                 lifeCells[s][i].color = i < Game.Lives[s] ? LifeOn : LifeOff;
             var list = new List<string>();

@@ -19,6 +19,7 @@ public sealed class GameSession : MonoBehaviour
     private StageRun run = new StageRun();
     private GameRunHud hud;
     private RunMenu menu;
+    private LunchCombatHealth combatHealth;
     private string pendingScene;
     private int pendingStage;
     private double noticeUntil;
@@ -45,7 +46,8 @@ public sealed class GameSession : MonoBehaviour
         if (instance != null)
             return instance;
 
-        var root = new GameObject("Game Session");
+        var root = Instantiate(Resources.Load<GameObject>("GameSession"));
+        root.name = "GameSession";
         DontDestroyOnLoad(root);
         instance = root.AddComponent<GameSession>();
         return instance;
@@ -64,8 +66,8 @@ public sealed class GameSession : MonoBehaviour
         var scene = SceneManager.GetActiveScene();
         if (scene.name == TitleScene && !menu.IsOpen)
             ShowTitle();
-        else if (IsStageOneScene(scene.name))
-            StartStageOneIfIdle();
+        else if (!HasRun)
+            BindScene(scene.name);
     }
 
     private void ShowTitle()
@@ -86,6 +88,8 @@ public sealed class GameSession : MonoBehaviour
             return;
 
         double now = Time.unscaledTimeAsDouble;
+        hud.SetNotice(string.Empty);
+        noticeUntil = 0d;
         if (scene.name == TitleScene)
         {
             ShowTitle();
@@ -109,10 +113,6 @@ public sealed class GameSession : MonoBehaviour
             pendingStage = 0;
             hud.HideMessage();
         }
-        else if (IsStageOneScene(scene.name))
-        {
-            StartStageOneIfIdle();
-        }
         else if (!scene.name.StartsWith("Stage0", StringComparison.Ordinal) && pendingScene == null)
         {
             RestoreTimeScale();
@@ -120,30 +120,38 @@ public sealed class GameSession : MonoBehaviour
             hud.HideMessage();
         }
 
-        hud.SetVisible(HasRun);
-        RefreshClock(now);
+        BindScene(scene.name);
+    }
+
+    private void BindScene(string scene)
+    {
+        StartSceneRun(scene);
+        combatHealth = FindAnyObjectByType<LunchCombatHealth>();
+        hud.SetVisible(HasRun && !resultShown);
+        RefreshClock(Time.unscaledTimeAsDouble);
         if (resultShown)
             ReleaseCursor();
     }
 
-    private static bool IsStageOneScene(string scene) =>
-        scene == FirstStage || scene.StartsWith(FirstStage + "_", StringComparison.Ordinal);
-
-    private void StartStageOneIfIdle()
+    // Direct scene entry in the editor has no pending stage transition.
+    private void StartSceneRun(string scene)
     {
-        if (run.State != StageRun.Status.Idle)
+        int stage = scene.StartsWith("Stage01", StringComparison.Ordinal) ? 1 :
+            scene.StartsWith("Stage02", StringComparison.Ordinal) ? 2 :
+            scene.StartsWith("Stage03", StringComparison.Ordinal) ? 3 : 0;
+        if (stage == 0 || (HasRun && run.Stage == stage && !resultShown))
             return;
 
-        double now = Time.unscaledTimeAsDouble;
-        run.Start(now);
-        hud.SetVisible(true);
-        RefreshClock(now);
+        RestoreTimeScale();
+        menu.Hide();
+        run.Start(Time.unscaledTimeAsDouble, stage);
     }
 
     internal static void ArriveAtCampus()
     {
         var session = GetOrCreate();
-        session.StartStageOneIfIdle();
+        if (!HasRun)
+            session.BindScene(FirstStage);
         if (!session.run.ClearStage(1, Time.unscaledTimeAsDouble))
             return;
 
@@ -181,6 +189,12 @@ public sealed class GameSession : MonoBehaviour
             instance.run.ClearStage(3, Time.unscaledTimeAsDouble);
     }
 
+    public static void FailStage(string reason)
+    {
+        if (HasRun && !GameplayBlocked)
+            instance.run.Fail(reason, Time.unscaledTimeAsDouble);
+    }
+
     private void Update()
     {
         if (menu.IsOpen)
@@ -212,11 +226,31 @@ public sealed class GameSession : MonoBehaviour
             noticeUntil = 0d;
         }
 
-        if (run.State == StageRun.Status.TimedOut || run.IsFinished)
+        if (run.State == StageRun.Status.TimedOut || run.State == StageRun.Status.Failed || run.IsFinished)
         {
             if (!resultShown && pendingScene == null)
                 ShowResult();
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (!HasRun || menu.IsOpen)
+            return;
+
+        var roulette = RouletteScreen.Current;
+        var battle = ProfessorBattle.Current;
+        if (roulette != null && roulette.Game != null)
+        {
+            const int player = (int)RouletteGame.Side.Player;
+            hud.ShowHealth(roulette.Game.Lives[player], roulette.Game.MaxLives[player]);
+        }
+        else if (battle != null)
+            hud.ShowHealth(battle.PlayerHp, battle.PlayerMaxHp);
+        else if (combatHealth != null && combatHealth.gameObject.activeInHierarchy)
+            hud.ShowHealth(combatHealth.Current, combatHealth.Maximum);
+        else
+            hud.RestoreHealth();
     }
 
     private IEnumerator ContinueFromCampus()
@@ -237,7 +271,8 @@ public sealed class GameSession : MonoBehaviour
     {
         resultShown = true;
         timeScaleBeforeResult = Time.timeScale;
-        Time.timeScale = 0f;
+        if (run.State != StageRun.Status.Failed)
+            Time.timeScale = 0f;
         ReleaseCursor();
 
         hud.SetVisible(false);

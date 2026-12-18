@@ -98,6 +98,7 @@ public sealed class ProfessorBattle : MonoBehaviour
 
     public Phase CurrentPhase { get; private set; } = Phase.Intro;
     public int PlayerHp { get; private set; }
+    public int PlayerMaxHp => playerMaxHp;
     public int ProfessorHp { get; private set; }
     public IReadOnlyList<string> Log => log;
     public Result? Outcome { get; private set; }
@@ -112,8 +113,6 @@ public sealed class ProfessorBattle : MonoBehaviour
     private RectTransform professorStatus;
     private RectTransform playerStatus;
     private RectTransform professorHpFill;
-    private RectTransform playerHpFill;
-    private Text playerHpText;
     private Text message;
     private Text moreArrow;
     private GameObject commandPanel;
@@ -661,17 +660,15 @@ public sealed class ProfessorBattle : MonoBehaviour
         Place(playerSprite, 28, 34, 72, 96);
 
         // Professor status (top left).
-        professorStatus = Box("ProfessorStatus", 6, 8, 104, 34, Paper);
+        professorStatus = Box("ProfessorStatus", 6, 25, 104, 51, Paper);
         Label(professorStatus, ProfessorName, 5, 1, 60, 13, 72, Ink);
         Label(professorStatus, $"Lv.{ProfessorLevel}", 64, 3, 32, 11, 52, Ink);
         professorHpFill = HpBar(professorStatus, 10, 17, 70);
 
         // Player status (right).
-        playerStatus = Box("PlayerStatus", 130, 74, 234, 106, Paper);
+        playerStatus = Box("PlayerStatus", 130, 89, 234, 106, Paper);
         Label(playerStatus, PlayerName, 6, 1, 40, 13, 72, Ink);
         Label(playerStatus, $"Lv.{PlayerLevel}", 68, 3, 30, 11, 52, Ink);
-        playerHpFill = HpBar(playerStatus, 12, 16, 70);
-        playerHpText = Label(playerStatus, "", 40, 21, 56, 10, 52, Ink, TextAnchor.UpperRight);
 
         // Message box (left) — always there, menus sit on its right or over it.
         var messageBox = Box("MessageBox", 0, 107, 239, 134, Night);
@@ -773,11 +770,9 @@ public sealed class ProfessorBattle : MonoBehaviour
 
     private void RefreshHp()
     {
-        if (playerHpFill == null)
+        if (professorHpFill == null)
             return;
-        SetFill(playerHpFill, shownPlayerHp / playerMaxHp);
         SetFill(professorHpFill, shownProfessorHp / professorMaxHp);
-        playerHpText.text = $"{Mathf.CeilToInt(shownPlayerHp)}/ {playerMaxHp}";
     }
 
     private static void SetFill(RectTransform fill, float fraction)

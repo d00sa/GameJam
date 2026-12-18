@@ -7,18 +7,13 @@ public sealed class GameRunHud : MonoBehaviour
     private static readonly Color Accent = new Color32(255, 216, 124, 255);
 
     private Font font;
-    private RectTransform clock;
-    private Text status;
+    private PlayerHUD common;
     private Text notice;
     private Image overlay;
     private Text heading;
     private Text results;
     private Text controls;
-    private int lastStage;
-    private int lastSeconds = -1;
-    private int lastScore = -1;
-
-    internal Transform CanvasRoot => clock.parent;
+    internal Transform CanvasRoot => overlay.transform.parent;
 
     private void Awake()
     {
@@ -32,13 +27,10 @@ public sealed class GameRunHud : MonoBehaviour
         scaler.referenceResolution = new Vector2(1280f, 720f);
         scaler.matchWidthOrHeight = .5f;
 
-        Vector2 top = new Vector2(.5f, 1f);
-        clock = MakeRect("Stage Clock", canvas.transform, top, new Vector2(360f, 52f), new Vector2(0f, -42f));
-        var clockBackground = clock.gameObject.AddComponent<Image>();
-        clockBackground.color = Ink;
-        clockBackground.raycastTarget = false;
-        status = MakeText("Time and Score", clock, Vector2.zero, new Vector2(344f, 52f), 22, Color.white);
-        notice = MakeText("Stage Award", clock, new Vector2(0f, -49f), new Vector2(360f, 40f), 21, Accent);
+        common = GetComponentInChildren<PlayerHUD>(true);
+        notice = MakeText("Stage Award", canvas.transform, new Vector2(0f, -126f), new Vector2(440f, 36f), 21, Accent);
+        notice.rectTransform.anchorMin = notice.rectTransform.anchorMax = new Vector2(.5f, 1f);
+        notice.gameObject.AddComponent<Shadow>();
 
         var shade = MakeRect("Run Message", canvas.transform, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero);
         shade.anchorMin = Vector2.zero;
@@ -54,19 +46,15 @@ public sealed class GameRunHud : MonoBehaviour
         SetVisible(false);
     }
 
-    public void SetVisible(bool visible) => clock.gameObject.SetActive(visible);
-
-    public void ShowClock(int stage, int seconds, int totalScore)
+    public void SetVisible(bool visible)
     {
-        if (stage == lastStage && seconds == lastSeconds && totalScore == lastScore)
-            return;
-
-        lastStage = stage;
-        lastSeconds = seconds;
-        lastScore = totalScore;
-        status.text = $"스테이지 {stage}    {seconds / 60:00}:{seconds % 60:00}    총 {totalScore:N0}점";
-        status.color = seconds <= 20 ? new Color32(255, 144, 132, 255) : Color.white;
+        common.gameObject.SetActive(visible);
+        notice.gameObject.SetActive(visible);
     }
+
+    public void ShowClock(int stage, int seconds, int totalScore) => common.ShowClock(stage, seconds, totalScore);
+    public void ShowHealth(int current, int maximum) => common.SetHealth(current, maximum);
+    public void RestoreHealth() => common.RestoreHealth();
 
     public void SetNotice(string message) => notice.text = message;
 

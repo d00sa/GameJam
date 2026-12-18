@@ -8,20 +8,38 @@ public sealed class PlayerHUD : MonoBehaviour
     [SerializeField] private RectTransform staminaFill;
     [SerializeField] private Text staminaValue;
     [SerializeField] private Text timer;
-    [SerializeField, Min(0)] private int timeLimitSeconds = 300;
+    [SerializeField] private Text stageLabel;
+    [SerializeField] private Text scoreLabel;
 
-    private double deadline;
     private int displayedSeconds = -1;
-    private GameObject timerPanel;
+    private int displayedStage;
+    private int displayedScore = -1;
+    private int health = -1;
+    private int maxHealth;
+    private string defaultHealth;
+    private Vector2 defaultFill;
 
     private void Awake()
     {
-        timerPanel = timer.transform.parent.gameObject;
-        StartTimer(timeLimitSeconds);
+        defaultHealth = healthValue.text;
+        defaultFill = healthFill.anchorMax;
+    }
+
+    public void RestoreHealth()
+    {
+        if (health < 0)
+            return;
+        health = -1;
+        healthValue.text = defaultHealth;
+        healthFill.anchorMax = defaultFill;
     }
 
     public void SetHealth(int current, int maximum)
     {
+        if (current == health && maximum == maxHealth)
+            return;
+        health = current;
+        maxHealth = maximum;
         SetBar(healthFill, healthValue, current, maximum);
     }
 
@@ -38,27 +56,18 @@ public sealed class PlayerHUD : MonoBehaviour
         label.text = $"{current} / {maximum}";
     }
 
-    public void StartTimer(int seconds)
+    public void ShowClock(int stage, int seconds, int totalScore)
     {
-        deadline = Time.timeAsDouble + Mathf.Max(0, seconds);
-        RefreshTimer();
-    }
-
-    private void Update()
-    {
-        bool showLocalTimer = !GameSession.HasRun;
-        if (timerPanel.activeSelf != showLocalTimer)
-            timerPanel.SetActive(showLocalTimer);
-        if (!showLocalTimer)
-            return;
-
-        if (displayedSeconds > 0)
-            RefreshTimer();
-    }
-
-    private void RefreshTimer()
-    {
-        int seconds = (int)System.Math.Ceiling(System.Math.Max(0, deadline - Time.timeAsDouble));
+        if (stage != displayedStage)
+        {
+            displayedStage = stage;
+            stageLabel.text = stage.ToString();
+        }
+        if (totalScore != displayedScore)
+        {
+            displayedScore = totalScore;
+            scoreLabel.text = totalScore.ToString("N0");
+        }
         if (displayedSeconds == seconds)
             return;
 
