@@ -27,6 +27,11 @@ public sealed class BusRideEffect : MonoBehaviour
     [Tooltip("Seconds stuck in traffic (min, max).")]
     [SerializeField] private Vector2 stopTime = new Vector2(1.2f, 3f);
 
+    [Tooltip("The bus stop bell. While the player carries it, nobody can ring it: the bus never stops.")]
+    [SerializeField] private ItemData stopBell;
+    [Tooltip("How much faster the bus goes once the driver has been 'asked nicely'.")]
+    [SerializeField, Min(1f)] private float hurryFactor = 2.2f;
+
     [Header("Feel")]
     [SerializeField] private float rumble = 0.035f;
     [SerializeField] private float lurch = 0.06f;
@@ -53,6 +58,23 @@ public sealed class BusRideEffect : MonoBehaviour
     public bool IsStopped => Speed < 0.05f;
     public bool IsDriving => driving;
     public Transform Scenery { get; private set; }
+    public ItemData StopBell => stopBell;
+    public float CruiseSpeed => cruiseSpeed;
+    public bool IsHurrying { get; private set; }
+
+    /// <summary>Nobody can ring for a stop: the bell is in the player's bag.</summary>
+    public bool NoStops => stopBell != null && Inventory.Instance.Contains(stopBell);
+
+    /// <summary>The driver floors it from now on.</summary>
+    public void Hurry()
+    {
+        if (IsHurrying)
+            return;
+        IsHurrying = true;
+        cruiseSpeed *= hurryFactor;
+        acceleration *= hurryFactor;
+        rumble *= 1.6f;
+    }
 
     /// <summary>Change the go/stop timing (also restarts the current phase). Handy for tests.</summary>
     public void SetTiming(Vector2 drive, Vector2 stop)
@@ -93,7 +115,11 @@ public sealed class BusRideEffect : MonoBehaviour
         if (dt <= 0f)
             return;
 
-        if (Time.time >= phaseEndsAt)
+        if (driving && NoStops)
+        {
+            phaseEndsAt = Mathf.Max(phaseEndsAt, Time.time + 1f); // nobody rings: keep going
+        }
+        else if (Time.time >= phaseEndsAt)
         {
             driving = !driving;
             Vector2 range = driving ? driveTime : stopTime;

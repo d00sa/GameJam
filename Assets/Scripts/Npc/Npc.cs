@@ -52,6 +52,15 @@ public class Npc : MonoBehaviour, IInteractable
 
         if (!IsTalking)
         {
+            foreach (INpcInteractionOverride other in GetComponents<INpcInteractionOverride>())
+            {
+                if (other.TryInteract(interactor))
+                    return;
+            }
+        }
+
+        if (!IsTalking)
+        {
             activeLines = PickConversation();
             if (activeLines.Length == 0)
             {

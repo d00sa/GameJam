@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b8e31343bcd8a8439c31ea40c33b4db, type: 3}
+  m_Name: StopBell
+  m_EditorClassIdentifier: GameJam.Runtime::ItemData
+  displayName: "\uD558\uCC28\uBCA8"
+  icon: {fileID: 21300000, guid: 78fb8bfb9e8d6a0498810c1e1e50a4bb, type: 3}
+  showIconBesidePointer: 0
+  description: "\uBC84\uC2A4 \uAE30\uB465\uC5D0\uC11C \uB72F\uC5B4\uB0B8 \uD558\uCC28\uBCA8. \uC774\uC81C \uC544\uBB34\uB3C4 \uBABB \uB204\uB978\uB2E4."
