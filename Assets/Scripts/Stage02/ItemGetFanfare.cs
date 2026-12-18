@@ -26,6 +26,13 @@ public sealed class ItemGetFanfare : MonoBehaviour
     private bool movementWasLocked;
     private bool closeRequested;
 
+    // The player's "holding it up" pose.
+    private SpriteRenderer poseRenderer;
+    private Sprite poseOldSprite;
+    private Behaviour[] pausedAnimation;
+    private Transform poseVisual;
+    private Vector3 poseVisualHome;
+
     private Image dim;
     private RectTransform rays;
     private RectTransform rays2;
@@ -74,6 +81,53 @@ public sealed class ItemGetFanfare : MonoBehaviour
         lockedMovement = player.GetComponent<PlayerMovement>();
         if (lockedMovement != null)
             lockedMovement.SetMoveInput(Vector2.zero);
+        StrikePose(player.transform);
+    }
+
+    /// <summary>The player is showing the arms-up pose right now.</summary>
+    public bool IsPosing => poseRenderer != null && poseRenderer.sprite != poseOldSprite;
+
+    // Stop the walk/idle animation and raise both arms (Resources/Player/ArmsUp).
+    private void StrikePose(Transform player)
+    {
+        Sprite pose = Resources.Load<Sprite>("Player/ArmsUp");
+        var animator = player.GetComponentInChildren<Animator>();
+        poseRenderer = player.GetComponentInChildren<SpriteRenderer>();
+        if (pose == null || poseRenderer == null)
+            return;
+
+        var paused = new System.Collections.Generic.List<Behaviour>();
+        if (animator != null && animator.enabled)
+        {
+            animator.enabled = false;
+            paused.Add(animator);
+        }
+        var spriteAnimator = player.GetComponentInChildren<PlayerSpriteAnimator>();
+        if (spriteAnimator != null && spriteAnimator.enabled)
+        {
+            spriteAnimator.enabled = false;
+            paused.Add(spriteAnimator);
+        }
+        pausedAnimation = paused.ToArray();
+        poseOldSprite = poseRenderer.sprite;
+        poseRenderer.sprite = pose;
+        poseVisual = poseRenderer.transform;
+        poseVisualHome = poseVisual.localPosition;
+    }
+
+    private void EndPose()
+    {
+        if (poseRenderer != null)
+        {
+            poseRenderer.sprite = poseOldSprite;
+            poseVisual.localPosition = poseVisualHome;
+        }
+        if (pausedAnimation != null)
+            foreach (Behaviour b in pausedAnimation)
+                if (b != null)
+                    b.enabled = true;
+        poseRenderer = null;
+        pausedAnimation = null;
     }
 
     private void Update()
@@ -117,6 +171,9 @@ public sealed class ItemGetFanfare : MonoBehaviour
             item.anchoredPosition = Vector2.LerpUnclamped(itemStart, itemTop, e);
             item.localScale = Vector3.one * Mathf.LerpUnclamped(0.3f, 1f, e);
             rays.localScale = rays2.localScale = Vector3.one * k;
+            if (poseVisual != null)
+                poseVisual.localPosition = poseVisualHome + poseVisual.parent.InverseTransformVector(
+                    new Vector3(0f, 0f, Mathf.Sin(k * Mathf.PI) * 0.25f)); // hop up the screen
         });
         item.anchoredPosition = itemTop;
         item.localScale = Vector3.one;
@@ -146,6 +203,7 @@ public sealed class ItemGetFanfare : MonoBehaviour
     {
         if (Current == this)
             Current = null;
+        EndPose();
         if (lockedInput != null)
             lockedInput.SetMovementLocked(false);
         lockedInput = null;
@@ -157,6 +215,7 @@ public sealed class ItemGetFanfare : MonoBehaviour
 
     private void OnDestroy()
     {
+        EndPose();
         if (Current == this)
             Current = null;
     }

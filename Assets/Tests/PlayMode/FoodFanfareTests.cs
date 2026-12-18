@@ -69,6 +69,10 @@ public class FoodFanfareTests
         while (!ItemGetFanfare.Current.IsReady && Time.realtimeSinceStartup < end)
             yield return null;
         Assert.IsTrue(ItemGetFanfare.Current.IsReady);
+        var body = player.GetComponentInChildren<SpriteRenderer>();
+        Assert.IsTrue(ItemGetFanfare.Current.IsPosing, "Arms up!");
+        Assert.AreEqual("ArmsUp", body.sprite.name);
+        Assert.IsFalse(player.GetComponentInChildren<Animator>().enabled, "Walk animation paused.");
         yield return new WaitForSecondsRealtime(0.3f);
         Assert.IsFalse(Inventory.Instance.Contains(food.Item), "In the bag once the box is closed.");
 
@@ -82,6 +86,8 @@ public class FoodFanfareTests
         Assert.IsTrue(Inventory.Instance.Contains(food.Item), "Lunch is in the bag.");
         Assert.AreEqual(1, taken);
         Assert.IsFalse(player.GetComponent<PlayerInputHandler>().IsMovementLocked, "Can move again.");
+        Assert.AreNotEqual("ArmsUp", body.sprite.name, "Back to the normal look.");
+        Assert.IsTrue(player.GetComponentInChildren<Animator>().enabled);
 
         food.Interact(player);
         Assert.IsFalse(ItemGetFanfare.IsOpen, "Only once.");
