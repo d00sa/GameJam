@@ -23,6 +23,10 @@ public sealed class WaterGunShowdown : MonoBehaviour
     [SerializeField] private Sprite arms;
     [Tooltip("The water gun seen from behind, held in your right fist.")]
     [SerializeField] private Sprite heldGun;
+    [Tooltip("Your hand raising the water gun at the professor (your shot).")]
+    [SerializeField] private Sprite aimGun;
+    [Tooltip("The water gun pointed at you, in front of the professor (his shot).")]
+    [SerializeField] private Sprite frontGun;
     [Tooltip("How long you have to grab the water gun.")]
     [SerializeField, Min(0.1f)] private float approachSeconds = 7f;
     [Tooltip("Affection lost per splash.")]
@@ -73,7 +77,7 @@ public sealed class WaterGunShowdown : MonoBehaviour
         liveName = "물",
         blankName = "헛방",
         lifeName = "정신력",
-        playerLives = 3,
+        playerLives = 5,
         opponentLives = 4,
         minRounds = 2,
         maxRounds = 6,
@@ -147,6 +151,8 @@ public sealed class WaterGunShowdown : MonoBehaviour
             weapon = waterGun != null ? waterGun.image.sprite : null,
             arms = arms,
             heldWeapon = heldGun,
+            aimingWeapon = aimGun,
+            opponentWeapon = frontGun,
         };
         Roulette = RouletteScreen.Open(settings, Finished, null, look);
         Roulette.Fired += Splashed;
