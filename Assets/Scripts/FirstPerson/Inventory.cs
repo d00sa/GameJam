@@ -14,6 +14,7 @@ public sealed class Inventory
     private static Inventory instance;
 
     private readonly List<ItemData> items = new List<ItemData>();
+    private readonly HashSet<string> completedPurchases = new HashSet<string>();
 
     public Inventory(int capacity = DefaultCapacity)
     {
@@ -62,6 +63,16 @@ public sealed class Inventory
 
     public bool Contains(ItemData item) => item != null && items.Contains(item);
 
+    public bool HasPurchased(string shopId) => completedPurchases.Contains(shopId);
+
+    public bool TryPurchaseOnce(string shopId, ItemData item)
+    {
+        if (string.IsNullOrEmpty(shopId) || item == null || IsFull || !completedPurchases.Add(shopId))
+            return false;
+
+        return Add(item);
+    }
+
     /// <summary>Holds <paramref name="item"/> (null to put it away). Only items in the bag can be selected.</summary>
     public void Select(ItemData item)
     {
@@ -78,6 +89,7 @@ public sealed class Inventory
     public void Clear()
     {
         items.Clear();
+        completedPurchases.Clear();
         Selected = null;
         Changed?.Invoke();
     }

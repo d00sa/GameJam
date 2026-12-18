@@ -35,6 +35,7 @@ public class FirstPersonView : MonoBehaviour
         new Dictionary<FirstPersonRoom, FirstPersonRoom>();
 
     private PlayerInputHandler lockedPlayer;
+    private Image heldItemPointer;
 
     public static FirstPersonView Instance => instance;
 
@@ -46,6 +47,7 @@ public class FirstPersonView : MonoBehaviour
     public int CurrentScreen { get; private set; }
     public bool CanTurnLeft => leftArrow != null && leftArrow.gameObject.activeSelf;
     public bool CanTurnRight => rightArrow != null && rightArrow.gameObject.activeSelf;
+    public Text ExitLabel => exitButton != null ? exitButton.GetComponentInChildren<Text>(true) : null;
 
     public event Action Opened;
     public event Action Closed;
@@ -168,6 +170,8 @@ public class FirstPersonView : MonoBehaviour
         }
 
         IsOpen = false;
+        if (heldItemPointer != null)
+            heldItemPointer.enabled = false;
         DialogueSystem dialogue = DialogueSystem.Existing;
         if (dialogue != null && dialogue.IsOpen)
         {
@@ -258,6 +262,41 @@ public class FirstPersonView : MonoBehaviour
         if (mouse != null && mouse.rightButton.wasPressedThisFrame)
         {
             Inventory.Instance.Select(null);
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (!IsOpen)
+            return;
+
+        var held = Inventory.Instance.Selected;
+        var mouse = Mouse.current;
+        if (mouse == null || held == null || !held.ShowIconBesidePointer || held.Icon == null)
+        {
+            if (heldItemPointer != null)
+                heldItemPointer.enabled = false;
+            return;
+        }
+
+        var parent = (RectTransform)root.transform;
+        if (heldItemPointer == null)
+        {
+            heldItemPointer = new GameObject("Held Item Pointer", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var rect = heldItemPointer.rectTransform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = parent.pivot;
+            rect.pivot = new Vector2(0, 1);
+            rect.sizeDelta = new Vector2(56, 56);
+            heldItemPointer.raycastTarget = false;
+            heldItemPointer.preserveAspect = true;
+        }
+
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, mouse.position.ReadValue(), null, out var point))
+        {
+            heldItemPointer.sprite = held.Icon;
+            heldItemPointer.rectTransform.anchoredPosition = point + new Vector2(13, -12);
+            heldItemPointer.enabled = true;
         }
     }
 

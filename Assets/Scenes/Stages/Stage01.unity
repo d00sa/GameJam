@@ -8953,6 +8953,7 @@ GameObject:
   m_Component:
   - component: {fileID: 727921795}
   - component: {fileID: 727921796}
+  - component: {fileID: 727921797}
   m_Layer: 0
   m_Name: Entrance
   m_TagString: Untagged
@@ -8960,6 +8961,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &727921797
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 727921794}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4802a8ed75784d3448b8bab3a54fc3da, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameJam.Runtime::ConvenienceStoreView
+  room: {fileID: 7218982924771873913, guid: 40b52ab8a1683db40810885f1684be7a, type: 3}
+  shelf: {fileID: 8942323425820103980, guid: d7f90c2933d21664e8affaff76112bc7, type: 3}
+  leftShelf: {fileID: 0}
+  rightShelf: {fileID: 0}
+  exitLabel: {fileID: 0}
+  exitScene:
+  openOnStart: 0
 --- !u!4 &727921795
 Transform:
   m_ObjectHideFlags: 0
@@ -10439,6 +10459,8 @@ MonoBehaviour:
           m_BoolArgument: 1
         m_CallState: 2
   backdropBlurShader: {fileID: 4800000, guid: 721b20a98eb2413a897df1aee6dcce4b, type: 3}
+  marker: {fileID: 11400000, guid: ea43d46003d447bdba600a046830c131, type: 2}
+  routeArtwork: {fileID: 2800000, guid: c79181c48cd649afa056ac11962007cc, type: 3}
 --- !u!65 &816647281
 BoxCollider:
   m_ObjectHideFlags: 0
