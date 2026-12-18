@@ -78,6 +78,8 @@ public sealed class BusRideEffect : MonoBehaviour
     /// <summary>The bus has reached the campus stop; the player gets off at the front door (F).</summary>
     public bool Arrived { get; private set; }
 
+    private const float ApproachShare = 0.15f; // the bus starts slowing over the last 15% of the trip
+
     private void ArriveAtStop()
     {
         Arrived = true;
@@ -162,11 +164,14 @@ public sealed class BusRideEffect : MonoBehaviour
             return;
 
         bool noStops = directTrip || NoStops;
+        // Last stretch before the campus: no more random stops, the bus eases off and pulls in.
+        float left = Mathf.Clamp01(1f - distanceTraveled / campusDistance);
+        bool approaching = !Arrived && left < ApproachShare;
         if (Arrived)
         {
             driving = false; // pulled in at the campus stop: wait for the player to get off
         }
-        else if (noStops)
+        else if (noStops || approaching)
         {
             driving = true;
             phaseEndsAt = Mathf.Max(phaseEndsAt, Time.time + 1f); // nobody rings: keep going
@@ -178,9 +183,12 @@ public sealed class BusRideEffect : MonoBehaviour
             phaseEndsAt = Time.time + Random.Range(range.x, range.y);
         }
 
-        Speed = driving
+        Speed = Arrived ? 0f // stops right at the stop
+            : driving
             ? Mathf.MoveTowards(Speed, cruiseSpeed, acceleration * dt)
             : Mathf.MoveTowards(Speed, 0f, braking * dt);
+        if (approaching)
+            Speed = Mathf.Min(Speed, Mathf.Lerp(cruiseSpeed * 0.18f, cruiseSpeed, left / ApproachShare));
 
         if (directTrip)
         {
