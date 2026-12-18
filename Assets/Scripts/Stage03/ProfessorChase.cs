@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public sealed class ProfessorChase : MonoBehaviour
 {
@@ -17,6 +18,8 @@ public sealed class ProfessorChase : MonoBehaviour
     [SerializeField, Min(0.01f)] private float professorRadius = 0.24f;
     [SerializeField] private UnityEvent onCaught;
     [SerializeField] private UnityEvent onEscaped;
+    [Tooltip("Scene to run on to after escaping (empty: this escape clears Stage 3).")]
+    [SerializeField] private string nextScene = "Stage03_4_MainGate";
 
     public Stage03State State { get; private set; } = Stage03State.Chase;
     private LabRoute route;
@@ -71,7 +74,10 @@ public sealed class ProfessorChase : MonoBehaviour
 
         State = Stage03State.Escaped;
         objective.SetActive(false);
-        GameSession.CompleteFinalStage();
+        if (!string.IsNullOrEmpty(nextScene) && Application.CanStreamedLevelBeLoaded(nextScene))
+            SceneManager.LoadSceneAsync(nextScene); // the professor is still on your heels
+        else
+            GameSession.CompleteFinalStage();
         onEscaped.Invoke();
     }
 

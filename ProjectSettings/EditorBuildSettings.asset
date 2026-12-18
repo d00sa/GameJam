@@ -45,6 +45,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Stages/Stage03_2.unity
     guid: c68ae7dfe69b180488053f95df830b5b
   - enabled: 1
+    path: Assets/Scenes/Stages/Stage03_4_MainGate.unity
+    guid: 37858638eb2dd6745a08538d3edb8631
+  - enabled: 1
     path: Assets/Scenes/Stages/Stage02_Cafeteria.unity
     guid: ab55c20bf7db5684d8f84ee09e77e968
   - enabled: 1

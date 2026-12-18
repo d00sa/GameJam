@@ -185,6 +185,14 @@ public sealed class GameSession : MonoBehaviour
             instance.hud.SetNotice($"국민대행 버스   {percent}%");
     }
 
+    internal static void ShowBusArrived() => ShowBusNotice("국민대 도착!   앞문에서 F를 눌러 내리세요");
+
+    internal static void ShowBusNotice(string text)
+    {
+        if (HasRun && instance.run.Stage == 1 && instance.run.State == StageRun.Status.Playing)
+            instance.hud.SetNotice(text);
+    }
+
     internal static bool TryTravelToCampus()
     {
         if (GameplayBlocked || !Application.CanStreamedLevelBeLoaded(Campus))
