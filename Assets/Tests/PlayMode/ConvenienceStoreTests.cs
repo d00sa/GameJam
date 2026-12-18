@@ -58,9 +58,10 @@ public class ConvenienceStoreTests
     }
 
     [UnityTest]
-    public IEnumerator StoreStartsFacingForwardAndStopsAtBothEnds()
+    public IEnumerator StoreStartsFacingForwardAndStopsAtBothEnds(
+        [Values("Stage01_2_ConvenienceStore", "Stage01_3_Cafe")] string scene)
     {
-        yield return SceneManager.LoadSceneAsync("Stage01_2_ConvenienceStore");
+        yield return SceneManager.LoadSceneAsync(scene);
         yield return null;
         var view = FirstPersonView.Instance;
         Assert.IsTrue(view.IsOpen);
