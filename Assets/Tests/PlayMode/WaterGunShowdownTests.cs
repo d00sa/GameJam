@@ -94,7 +94,10 @@ public class WaterGunShowdownTests
         Assert.AreEqual(WaterGunShowdown.Status.Roulette, showdown.State);
         var roulette = showdown.Roulette;
         Assert.IsNotNull(roulette);
-        Assert.IsNotNull(roulette.Look.background, "Played facing the professor in his office.");
+        Assert.IsNull(roulette.Look.background, "No background, just the professor.");
+        Assert.IsNotNull(roulette.Look.opponent);
+        Assert.AreEqual("Guard", roulette.Look.arms.name, "First-person arms from the lunch queue fight.");
+        Assert.IsNotNull(GameObject.Find("Arms"));
         Assert.IsNotNull(roulette.Look.weapon);
         Assert.AreEqual(4, roulette.Game.Lives[(int)RouletteGame.Side.Opponent]);
 

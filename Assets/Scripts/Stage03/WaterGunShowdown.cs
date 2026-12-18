@@ -20,6 +20,8 @@ public sealed class WaterGunShowdown : MonoBehaviour
     [SerializeField] private RectTransform office;
     [SerializeField] private Image background;
     [SerializeField] private Button waterGun;
+    [Tooltip("First-person arms for the roulette (from the lunch queue fight).")]
+    [SerializeField] private Sprite arms;
     [Tooltip("How long you have to grab the water gun.")]
     [SerializeField, Min(0.1f)] private float approachSeconds = 7f;
     [Tooltip("Affection lost per splash.")]
@@ -136,13 +138,13 @@ public sealed class WaterGunShowdown : MonoBehaviour
         settings.opponentLives = Mathf.Max(1, Mathf.CeilToInt((affection + 1) / (float)affectionPerHit));
         var look = new RouletteLook
         {
-            background = background != null ? background.sprite : null,
             opponent = reaction != null ? reaction.SpriteFor(ConsultationData.Pose.Normal) : null,
             opponentHit = reaction != null ? reaction.SpriteFor(ConsultationData.Pose.Angry) : null,
             opponentHappy = reaction != null ? reaction.SpriteFor(ConsultationData.Pose.Excited) : null,
             opponentSize = new Vector2(480f, 640f),
             opponentPosition = new Vector2(0f, 80f),
             weapon = waterGun != null ? waterGun.image.sprite : null,
+            arms = arms,
         };
         Roulette = RouletteScreen.Open(settings, Finished, null, look);
         Roulette.Fired += Splashed;
