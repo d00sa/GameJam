@@ -10,7 +10,6 @@ public class QueueRulesTests
     private LunchQueue queue;
     private PlayerMovement player;
     private PlayerInteractor interactor;
-    private string firstPersonScene;
 
     [UnitySetUp]
     public IEnumerator LoadHallway()
@@ -20,8 +19,6 @@ public class QueueRulesTests
         player.GetComponent<PlayerInputHandler>().enabled = false;
         interactor = player.GetComponent<PlayerInteractor>();
         queue = Object.FindAnyObjectByType<LunchQueue>();
-        firstPersonScene = queue.FirstPersonScene;
-        queue.FirstPersonScene = string.Empty;
         yield return null;
     }
 
@@ -47,17 +44,39 @@ public class QueueRulesTests
     }
 
     [UnityTest]
-    public IEnumerator TalkingToAStudentWithCombatConfiguredStartsFirstPersonEncounter()
+    public IEnumerator CuttingPastTheFirstStudentInTheSecondQueueStartsFirstPersonCombat()
     {
-        Assert.IsNotEmpty(firstPersonScene);
-        queue.FirstPersonScene = firstPersonScene;
-        queue.GetStudent(5).GetComponent<Npc>().Interact(interactor);
+        yield return SceneManager.LoadSceneAsync("Stage02_SecondQueue");
+        queue = Object.FindAnyObjectByType<LunchQueue>();
+        player = Object.FindAnyObjectByType<PlayerMovement>();
+        player.GetComponent<PlayerInputHandler>().enabled = false;
+        interactor = player.GetComponent<PlayerInteractor>();
+
+        queue.GetStudent(0).GetComponent<Npc>().Interact(interactor);
+        Assert.IsTrue(DialogueSystem.Instance.IsOpen, "F still opens the queue dialogue.");
+        DialogueSystem.Instance.Choose(0);
+        Assert.IsTrue(queue.IsPlayerQueued);
+        Assert.AreEqual(1, queue.PlayerSlot);
+
+        for (int slot = queue.PlayerSlot; slot < queue.StudentCount - 1; slot++)
+        {
+            Assert.IsTrue(queue.CutIn());
+            float swapDeadline = Time.realtimeSinceStartup + 2f;
+            while (queue.IsSwapping && Time.realtimeSinceStartup < swapDeadline)
+                yield return null;
+            Assert.IsFalse(queue.IsSwapping);
+            Assert.IsFalse(queue.IsLoadingNextScene);
+        }
+
+        Assert.IsTrue(queue.CutIn());
+        Assert.IsTrue(queue.IsAtFront);
+        Assert.IsFalse(ProfessorBattle.IsOpen);
 
         float end = Time.realtimeSinceStartup + 5f;
-        while (SceneManager.GetActiveScene().path != firstPersonScene && Time.realtimeSinceStartup < end)
+        while (SceneManager.GetActiveScene().name != "Stage02_1_LunchQueue" && Time.realtimeSinceStartup < end)
             yield return null;
 
-        Assert.AreEqual(firstPersonScene, SceneManager.GetActiveScene().path);
+        Assert.AreEqual("Stage02_1_LunchQueue", SceneManager.GetActiveScene().name);
         Assert.IsNotNull(Object.FindAnyObjectByType<LunchCombatPlayer>());
     }
 

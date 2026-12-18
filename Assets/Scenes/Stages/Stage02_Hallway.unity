@@ -12836,12 +12836,12 @@ MonoBehaviour:
   thought: {fileID: 316127136}
   cutInHint: {fileID: 1317130953}
   swapDuration: 0.15
-  firstPersonScene: Assets/Scenes/Stages/Stage02_1_LunchQueue.unity
+  firstPersonScene:
   battleAtFront: 1
   onReachedFront:
     m_PersistentCalls:
       m_Calls: []
-  sceneAfterWin: Stage02_Cafeteria
+  sceneAfterWin: Stage02_SecondQueue
   sceneLoadDelay: 1
   caughtLines:
   - "\uC0C8\uCE58\uAE30 \uD558\uC9C0 \uB9C8\uC138\uC694!"

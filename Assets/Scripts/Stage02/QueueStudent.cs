@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Routes student interactions to the first-person encounter or the queue dialogue.
+/// Starts the queue dialogue when the player speaks to a student from outside the line.
 /// </summary>
 public sealed class QueueStudent : MonoBehaviour, INpcInteractionOverride
 {
@@ -9,9 +9,7 @@ public sealed class QueueStudent : MonoBehaviour, INpcInteractionOverride
 
     public bool TryInteract(PlayerInteractor interactor)
     {
-        if (Queue == null)
-            return false;
-        return Queue.TryEnterFirstPerson(interactor) ||
-            (!Queue.IsPlayerQueued && Queue.Confront(transform.GetSiblingIndex(), interactor));
+        return Queue != null && !Queue.IsPlayerQueued &&
+            Queue.Confront(transform.GetSiblingIndex(), interactor);
     }
 }
