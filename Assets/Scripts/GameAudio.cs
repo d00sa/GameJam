@@ -22,7 +22,8 @@ public sealed class GameAudio : MonoBehaviour
 
     private static GameAudio instance;
     private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-    private AudioSource musicA, musicB, ambience, effects, traffic, dread;
+    private AudioSource musicA, musicB, ambience, effects, traffic, dread, scribble;
+    private float scribbleSpeed, scribbleSeen = -10f;
     private Vehicle[] vehicles = new Vehicle[0];
     private float nextVehicleScan;
     private bool wasApproaching;
@@ -93,6 +94,14 @@ public sealed class GameAudio : MonoBehaviour
         source.PlayOneShot(clip, volume * SfxVolume);
     }
 
+    /// <summary>Marker on paper: call every frame the pen moves (speed in widths per second).</summary>
+    public static void Scribble(float speed)
+    {
+        if (instance == null) return;
+        instance.scribbleSpeed = Mathf.Max(instance.scribbleSpeed, speed);
+        instance.scribbleSeen = Time.unscaledTime;
+    }
+
     /// <summary>A short tune over the music (the music dips while it plays).</summary>
     public static void Jingle(string name)
     {
@@ -119,6 +128,7 @@ public sealed class GameAudio : MonoBehaviour
         ambience = NewSource(true);
         traffic = NewSource(true);
         dread = NewSource(true);
+        scribble = NewSource(true);
         effects = NewSource(false);
         for (int i = 0; i < pitched.Length; i++)
             pitched[i] = NewSource(false);
@@ -207,6 +217,27 @@ public sealed class GameAudio : MonoBehaviour
         BusEngine();
         Traffic();
         Dread();
+        Scribbling();
+    }
+
+    private void Scribbling()
+    {
+        bool moving = Time.unscaledTime - scribbleSeen < 0.08f;
+        if (moving && !scribble.isPlaying)
+        {
+            scribble.clip = Clip("SFX/Scribble");
+            if (scribble.clip == null) return;
+            scribble.time = Random.Range(0f, scribble.clip.length);
+            scribble.volume = 0f;
+            scribble.Play();
+        }
+        float speed = Mathf.Clamp01(scribbleSpeed / 1.5f);
+        float goal = moving ? (0.35f + 0.65f * speed) * SfxVolume : 0f;
+        scribble.volume = Mathf.MoveTowards(scribble.volume, goal, Time.unscaledDeltaTime * 8f);
+        scribble.pitch = 0.9f + 0.3f * speed;
+        scribbleSpeed = Mathf.MoveTowards(scribbleSpeed, 0f, Time.unscaledDeltaTime * 6f);
+        if (!moving && scribble.volume <= 0f && scribble.isPlaying)
+            scribble.Stop();
     }
 
     // Cars on the road: one engine hum that follows the nearest moving car.

@@ -66,7 +66,8 @@ def hat(n):
     return x * np.exp(-t * 70)
 
 # ---------------- music ----------------
-SCALES = {'major': [0, 2, 4, 5, 7, 9, 11], 'minor': [0, 2, 3, 5, 7, 8, 10]}
+SCALES = {'major': [0, 2, 4, 5, 7, 9, 11], 'minor': [0, 2, 3, 5, 7, 8, 10],
+          'phrygian': [0, 1, 3, 5, 7, 8, 10]}
 CHORD_STEPS = {'I': 0, 'ii': 1, 'iii': 2, 'IV': 3, 'V': 4, 'vi': 5, 'vii': 6}
 
 def chord(root, scale, degree):
@@ -150,6 +151,11 @@ def song(name, root, scale, bpm, progression, style, bars=16, seed=1, lead_duty=
                 n = ch[pat[(i // step) % len(pat)]] + 12
                 nn = int(step * sixteenth * 0.8 * SR)
                 put('arp', tswing(t0 + i), soft(hz(n), nn, 0.25, warmth=0.1) * env(nn, 0.006, 0.05, 0.3, 0.03), style.get('arp_gain', 0.07) * 0.6)
+        # tense tremolo pad: fast trembling high notes (chord 3rd and 5th)
+        if style.get('tremolo'):
+            nn = int(16 * sixteenth * SR); t = t_of(nn)
+            pad = sum(triangle(hz(m + 24), nn) for m in ch[1:]) * (0.55 + 0.45 * np.sin(2 * np.pi * 14 * t))
+            put('arp', tswing(t0), pad * env(nn, 0.05, 0.1, 0.9, 0.05), style['tremolo'])
         # bass
         bass = style['bass']
         for pos, off, length in bass:
@@ -200,9 +206,11 @@ lengths['Battle'] = song('Battle', 57, 'minor', 152, ['I', 'vi', 'vii', 'I'], di
 lengths['Office'] = song('Office', 60, 'major', 92, ['ii', 'V', 'I', 'vi'], dict(rhythms=R_SLOW,
     bass=[(0, 0, 6), (6, 7, 2), (8, 4, 8)], drums=SOFT, arp_pattern=[0, 1, 2, 1], arp_step=2, arp_gain=0.06,
     lead_gain=0.18), seed=13, lead_duty=0.125, swing=0.25)
-lengths['Chase'] = song('Chase', 62, 'minor', 172, ['I', 'vi', 'iv' if False else 'IV', 'V'], dict(rhythms=R_BUSY,
-    bass=[(i, 0 if i % 2 == 0 else 1, 1) for i in range(16)], drums=FAST, fill=True, arp_step=1, arp_gain=0.05),
-    seed=17, lead_duty=0.25)
+# chase: dark phrygian, racing 16th bass, double "heartbeat" kicks, trembling pad -> urgent and scary
+HEART = [(0, 'k'), (2, 'k'), (8, 'k'), (10, 'k'), (4, 's'), (12, 's')] + [(i, 'h') for i in range(0, 16, 2)]
+lengths['Chase'] = song('Chase', 57, 'phrygian', 184, ['I', 'ii', 'I', 'vii'], dict(rhythms=R_BUSY,
+    bass=[(i, 12 if i % 8 == 6 else 0, 1) for i in range(16)], drums=HEART, fill=True, arp=False,
+    tremolo=0.05, lead_gain=0.2, form='AABB'), seed=41, lead_duty=0.125)
 lengths['Roulette'] = song('Roulette', 57, 'minor', 108, ['I', 'IV', 'V', 'I'], dict(rhythms=R_SPARSE,
     bass=[(0, 0, 2), (4, 0, 2), (8, 0, 2), (12, 7, 2)], drums=TICK, arp_pattern=[0, 2], arp_step=4, arp_gain=0.05),
     seed=23, lead_duty=0.25)
@@ -299,7 +307,8 @@ sfx('Interact', seq([blip(hz(76), 0.05, 0.5, 30), blip(hz(83), 0.09, 0.5, 22)]),
 n = int(0.18 * SR); t = t_of(n); w = np.sin(np.pi * t / t[-1])
 whoosh = onepole(noise(n), 0.3) * w
 m = int(0.12 * SR)
-sfx('CutIn', np.concatenate([whoosh * 0.7, _slide(500, 1300, m, 0.5, np.linspace(0, 1, m)) * np.exp(-t_of(m) * 10)]), 0.4)
+n = int(0.32 * SR); t = t_of(n); w = np.sin(np.pi * t / t[-1]) ** 1.5
+sfx('CutIn', onepole(noise(n), 0.06 + 0.1 * 0) * w, 0.3)   # just a soft "스윽"
 
 # doom punches: heavy body hit, knock-down thud with a groan, the player getting hurt
 n = int(0.22 * SR); t = t_of(n)
@@ -337,5 +346,21 @@ car = (np.sign(np.sin(2 * np.pi * 60 * t)) * 0.4 + np.sin(2 * np.pi * 120 * t) *
 sfx('CarEngine', onepole(car, 0.25), 0.7)
 n = int(0.5 * SR); t = t_of(n)
 sfx('Horn', onepole(square(392, n, 0.5) + square(494, n, 0.5), 0.2) * np.minimum(1, t * 60) * np.minimum(1, (t[-1] - t) * 30), 0.35)
+
+# paper: rustle when you grab the map, a crisp crease when a fold lands
+n = int(0.35 * SR); t = t_of(n)
+crinkle = noise(n) * (rng.random(n) < 0.08) * 3 + noise(n) * 0.3
+sfx('PaperRustle', (crinkle - onepole(crinkle, 0.2)) * np.sin(np.pi * t / t[-1]), 0.28)
+n = int(0.3 * SR); t = t_of(n)
+swish = onepole(noise(n), 0.25) * np.sin(np.pi * np.minimum(t / 0.2, 1)) * (t < 0.2)
+snap = np.zeros(n); k = int(0.18 * SR)
+snap[k:] = (noise(n - k) - onepole(noise(n - k), 0.4)) * np.exp(-t[:n - k] * 60) * 2.2
+sfx('PaperFold', swish + snap, 0.45)
+
+# marker scribble loop: squeaky felt-tip on paper (volume follows pen speed in game)
+n = SR * 1; t = t_of(n)
+grain = noise(n) - onepole(noise(n), 0.3)
+squeak = np.sin(2 * np.pi * np.cumsum(1900 + 500 * np.sin(2 * np.pi * 7 * t)) / SR) * 0.15
+sfx('Scribble', (grain + squeak) * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * t)), 0.35)
 
 print({k: round(v, 1) for k, v in lengths.items()})

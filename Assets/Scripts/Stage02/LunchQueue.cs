@@ -170,7 +170,8 @@ public sealed class LunchQueue : MonoBehaviour
 
         int slot = Mathf.Min(studentIndex + 1, activeCount - 1);
         JoinAt(player, slot);
-        GameAudio.Play("CutIn");
+        if (!(studentIndex == activeCount - 1 && string.IsNullOrWhiteSpace(firstPersonScene)))
+            GameAudio.Play("CutIn");
         if (studentIndex == activeCount - 1 && string.IsNullOrWhiteSpace(firstPersonScene))
             CutIn(); // Trigger the first queue's existing professor encounter immediately.
     }
@@ -241,7 +242,7 @@ public sealed class LunchQueue : MonoBehaviour
         Vector3 playerOld = slots[playerSlot];
         Vector3 playerNew = slots[playerSlot + 1];
         playerSlot++;
-        GameAudio.Play("CutIn", 1f, Random.Range(0.95f, 1.1f));
+        GameAudio.Play("CutIn");
         RefreshCutInHint();
 
         if (swapDuration <= 0f)
