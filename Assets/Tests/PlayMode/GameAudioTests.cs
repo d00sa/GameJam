@@ -78,4 +78,20 @@ public class GameAudioTests
         SceneManager.SetActiveScene(empty);
         yield return SceneManager.UnloadSceneAsync("Stage03");
     }
+
+    [UnityTest]
+    public IEnumerator ResultScenesPlayTheirMusicAndCanBeHeard()
+    {
+        foreach (var scene in new[] { "GameOver", "Ending" })
+        {
+            yield return SceneManager.LoadSceneAsync(scene);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(scene, GameAudio.CurrentMusic, scene + " has its own music.");
+            int listening = 0;
+            foreach (var l in Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                if (l.isActiveAndEnabled) listening++;
+            Assert.AreEqual(1, listening, scene + ": exactly one listener, so the music is heard.");
+        }
+    }
 }
