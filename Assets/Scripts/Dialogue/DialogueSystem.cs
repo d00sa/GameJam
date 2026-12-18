@@ -1,0 +1,124 @@
+using System;
+using UnityEngine;
+using UnityEngine.Events;
+
+/// <summary>
+/// Dialogue state for the scene — no visuals. NPCs call Show/Close; a UI subscribes to the events.
+///
+/// To hook up a dialogue window (UI):
+///   - In the Inspector: add listeners to On Line Shown (string speaker, string line) and On Dialogue Ended, or
+///   - In code: DialogueSystem.Instance.LineShown += (speaker, line) => ...; DialogueSystem.Instance.Ended += ...;
+///
+/// While a conversation is open the talking player's movement is locked; F advances to the next line.
+/// If there is none in the scene, one is created automatically the first time an NPC talks.
+/// </summary>
+public class DialogueSystem : MonoBehaviour
+{
+    [Serializable] public class LineEvent : UnityEvent<string, string> { }
+
+    [Tooltip("Also print each line to the Console (handy while there is no dialogue UI yet).")]
+    [SerializeField] private bool logLinesToConsole = true;
+    [SerializeField] private UnityEvent onDialogueStarted = new UnityEvent();
+    [SerializeField] private LineEvent onLineShown = new LineEvent();
+    [SerializeField] private UnityEvent onDialogueEnded = new UnityEvent();
+
+    private static DialogueSystem instance;
+    private PlayerInputHandler lockedPlayer;
+
+    /// <summary>The scene's dialogue system (created on demand).</summary>
+    public static DialogueSystem Instance
+    {
+        get
+        {
+            if (instance == null)
+            {
+                instance = FindAnyObjectByType<DialogueSystem>();
+            }
+            if (instance == null)
+            {
+                instance = new GameObject(nameof(DialogueSystem)).AddComponent<DialogueSystem>();
+            }
+            return instance;
+        }
+    }
+
+    public bool IsOpen { get; private set; }
+    public string CurrentSpeaker { get; private set; } = string.Empty;
+    public string CurrentLine { get; private set; } = string.Empty;
+
+    /// <summary>A conversation started.</summary>
+    public event Action Started;
+    /// <summary>A line should be displayed: (speaker name, line text).</summary>
+    public event Action<string, string> LineShown;
+    /// <summary>The conversation ended; hide the window.</summary>
+    public event Action Ended;
+
+    public UnityEvent OnDialogueStarted => onDialogueStarted;
+    public LineEvent OnLineShown => onLineShown;
+    public UnityEvent OnDialogueEnded => onDialogueEnded;
+
+    private void Awake()
+    {
+        if (instance == null)
+        {
+            instance = this;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this)
+        {
+            instance = null;
+        }
+    }
+
+    private void OnDisable()
+    {
+        Close();
+    }
+
+    /// <summary>Shows a line, starting the conversation (and locking <paramref name="listener"/>'s movement) if needed.</summary>
+    public void Show(string speaker, string line, PlayerInteractor listener)
+    {
+        if (!IsOpen)
+        {
+            IsOpen = true;
+            lockedPlayer = listener != null ? listener.GetComponent<PlayerInputHandler>() : null;
+            if (lockedPlayer != null)
+            {
+                lockedPlayer.SetMovementLocked(true);
+            }
+            Started?.Invoke();
+            onDialogueStarted.Invoke();
+        }
+
+        CurrentSpeaker = speaker ?? string.Empty;
+        CurrentLine = line ?? string.Empty;
+        if (logLinesToConsole)
+        {
+            Debug.Log($"[대화] {CurrentSpeaker}: {CurrentLine}", this);
+        }
+        LineShown?.Invoke(CurrentSpeaker, CurrentLine);
+        onLineShown.Invoke(CurrentSpeaker, CurrentLine);
+    }
+
+    public void Close()
+    {
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        IsOpen = false;
+        CurrentSpeaker = string.Empty;
+        CurrentLine = string.Empty;
+        if (lockedPlayer != null)
+        {
+            lockedPlayer.SetMovementLocked(false);
+            lockedPlayer = null;
+        }
+        Ended?.Invoke();
+        onDialogueEnded.Invoke();
+    }
+}
