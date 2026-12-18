@@ -107,6 +107,7 @@ public sealed class ProfessorChase : MonoBehaviour
             if (Vector3.Distance(professor.position, target) <= contactDistance)
             {
                 StopChase(Stage03State.Caught);
+                GameAudio.Jingle("GameOver");
                 objectiveText.text = "교수님에게 잡혔습니다  ·  R 재도전";
                 onCaught.Invoke();
                 return;

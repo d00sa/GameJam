@@ -103,6 +103,7 @@ public sealed class GameSession : MonoBehaviour
             {
                 hud.SetNotice($"스테이지 {pendingStage - 1} 클리어  +{run.ScoreFor(pendingStage - 1):N0}점");
                 noticeUntil = now + 3d;
+                GameAudio.Jingle("StageClear");
             }
 
             pendingScene = null;
@@ -148,6 +149,7 @@ public sealed class GameSession : MonoBehaviour
             return;
 
         session.hud.SetNotice(string.Empty);
+        GameAudio.Jingle("StageClear");
         session.hud.ShowMessage("스테이지 1 클리어", $"국민대 도착   +{session.run.ScoreFor(1):N0}점",
             "잠시 후 강의실로 이동합니다");
         session.StartCoroutine(session.ContinueFromCampus());
@@ -236,6 +238,7 @@ public sealed class GameSession : MonoBehaviour
     private void ShowResult()
     {
         resultShown = true;
+        GameAudio.Jingle(run.IsFinished ? "Clear" : "GameOver");
         timeScaleBeforeResult = Time.timeScale;
         Time.timeScale = 0f;
         ReleaseCursor();

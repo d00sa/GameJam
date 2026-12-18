@@ -158,6 +158,7 @@ public sealed class WaterGunShowdown : MonoBehaviour
 
     private void Splashed(RouletteGame.Shot shot)
     {
+        GameAudio.Play(shot.live ? "Splash" : "Squirt", shot.live ? 1f : 0.8f);
         if (shot.live && shot.target == RouletteGame.Side.Opponent && consultation != null)
             consultation.ChangeAffection(-affectionPerHit * shot.damage);
     }
@@ -237,6 +238,7 @@ public sealed class WaterGunShowdown : MonoBehaviour
     {
         State = Status.GameOver;
         GameOverText = detail;
+        GameAudio.Jingle("GameOver");
         // No game over screen yet: just the state, the event and R to retry.
         Debug.Log($"[Stage 3] 게임 오버: {detail}  (R: 다시 하기)");
         onGameOver.Invoke(detail);
