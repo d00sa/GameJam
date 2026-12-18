@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Stage03/Consultation")]
 public sealed class ConsultationData : ScriptableObject
 {
-    public enum Pose { Normal, Excited }
+    public enum Pose { Normal, Excited, Angry }
 
     [Serializable]
     public class Line
@@ -31,4 +31,5 @@ public sealed class ConsultationData : ScriptableObject
 
     public Line[] intro;
     public Question[] questions;
+    public Line[] rageDialogue;
 }

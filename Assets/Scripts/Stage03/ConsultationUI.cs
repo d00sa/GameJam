@@ -13,8 +13,23 @@ public sealed class ConsultationUI : MonoBehaviour
     [SerializeField] private RectTransform fill;
     [SerializeField] private Text score;
     [SerializeField] private Text change;
+    [SerializeField] private RectTransform office;
+    [SerializeField] private Image gauge;
+    private Color scoreColor;
+    private Color gaugeColor;
+    private float shakeRemaining;
 
     public event Action<int> Selected;
+    public bool Shaking => shakeRemaining > 0;
+
+    public void Shake()
+    {
+        shakeRemaining = 0.25f;
+        advance.SetActive(false);
+        choices.SetActive(false);
+        dialogue.text = sentence = "";
+        speaker.text = "";
+    }
     private string sentence;
     private float visible;
     private float target;
@@ -64,7 +79,15 @@ public sealed class ConsultationUI : MonoBehaviour
     public void ShowAffection(int value, int delta)
     {
         score.text = value + " / " + AffectionSystem.Maximum;
-        target = (float)value / AffectionSystem.Maximum;
+        if (scoreColor.a == 0)
+        {
+            scoreColor = score.color;
+            gaugeColor = gauge.color;
+        }
+        Color red = new Color32(255, 74, 89, 255);
+        score.color = value < 0 ? red : scoreColor;
+        gauge.color = value < 0 ? red : gaugeColor;
+        target = Mathf.Abs(value) / (float)AffectionSystem.Maximum;
         if (delta == 0 && value == 0)
             fill.anchorMax = Vector2.up;
 
@@ -76,6 +99,11 @@ public sealed class ConsultationUI : MonoBehaviour
 
     private void Update()
     {
+        if (Shaking)
+        {
+            shakeRemaining = Mathf.Max(0, shakeRemaining - Time.unscaledDeltaTime);
+            office.anchoredPosition = new Vector2(Mathf.Sin(shakeRemaining * 124), Mathf.Cos(shakeRemaining * 91)) * (shakeRemaining * 65);
+        }
         if (Typing)
         {
             float next = visible + Time.unscaledDeltaTime * charactersPerSecond;

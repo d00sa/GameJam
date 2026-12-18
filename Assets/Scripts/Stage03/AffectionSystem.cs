@@ -3,6 +3,7 @@ using UnityEngine;
 
 public sealed class AffectionSystem
 {
+    public const int Minimum = -100;
     public const int Maximum = 100;
     public int Value { get; private set; }
     public event Action<int, int> Changed;
@@ -10,7 +11,7 @@ public sealed class AffectionSystem
     public void Apply(int points)
     {
         int previous = Value;
-        Value = Mathf.Clamp(previous + points, 0, Maximum);
+        Value = Mathf.Clamp(previous + points, Minimum, Maximum);
         Changed?.Invoke(Value, Value - previous);
     }
 

@@ -38,6 +38,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Stages/Stage01_5_KookminUniversity.unity
     guid: 77d50024819bf374faee2d059fd5720a
+  - enabled: 1
+    path: Assets/Scenes/Stages/Stage03_2.unity
+    guid: c68ae7dfe69b180488053f95df830b5b
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

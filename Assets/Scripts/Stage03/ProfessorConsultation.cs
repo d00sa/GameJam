@@ -1,13 +1,20 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
+public enum Stage03State { Consultation, RageDialogue, Chase, Caught }
+
+[DefaultExecutionOrder(-50)]
 public sealed class ProfessorConsultation : MonoBehaviour
 {
     [SerializeField] private ConsultationData data;
     [SerializeField] private ConsultationUI ui;
     [SerializeField] private ProfessorReaction reaction;
+    [SerializeField] private string chaseScene = "Stage03_2";
 
-    private enum Phase { Intro, Question, Choosing, Response, Finished }
+    public Stage03State State { get; private set; }
+
+    private enum Phase { Intro, Question, Choosing, Response, Shake, Rage, Finished }
     private readonly AffectionSystem affection = new AffectionSystem();
     private Phase phase;
     private int question;
@@ -30,6 +37,9 @@ public sealed class ProfessorConsultation : MonoBehaviour
 
     public void Restart()
     {
+        if (State == Stage03State.Chase)
+            return;
+        State = Stage03State.Consultation;
         question = -1;
         choiceFrame = -1;
         affection.Reset();
@@ -57,12 +67,29 @@ public sealed class ProfessorConsultation : MonoBehaviour
             return;
         }
 
-        if (Keyboard.current?.fKey.wasPressedThisFrame != true &&
-            Mouse.current?.leftButton.wasPressedThisFrame != true)
+        if (phase == Phase.Shake)
+        {
+            if (!ui.Shaking)
+                Begin(Phase.Rage, data.rageDialogue);
+            return;
+        }
+
+        bool pressedF = Keyboard.current?.fKey.wasPressedThisFrame == true;
+        if (!pressedF && Mouse.current?.leftButton.wasPressedThisFrame != true)
             return;
 
         if (ui.CompleteTyping())
             return;
+
+        if (phase == Phase.Rage && line == lines.Length - 1)
+        {
+            if (!pressedF)
+                return;
+            State = Stage03State.Chase;
+            phase = Phase.Finished;
+            SceneManager.LoadSceneAsync(chaseScene);
+            return;
+        }
 
         if (++line < lines.Length)
         {
@@ -89,7 +116,17 @@ public sealed class ProfessorConsultation : MonoBehaviour
         choiceFrame = Time.frameCount;
         var answer = data.questions[question].answers[index];
         affection.Apply(answer.points);
+        if (affection.Value < 0)
+        {
+            State = Stage03State.RageDialogue;
+            phase = Phase.Shake;
+            reaction.Show(ConsultationData.Pose.Angry);
+            ui.Shake();
+            return;
+        }
+
         reaction.Show(answer.pose);
         Begin(Phase.Response, answer.response);
     }
+
 }
