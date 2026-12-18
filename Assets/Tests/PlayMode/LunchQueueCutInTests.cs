@@ -10,6 +10,10 @@ public class LunchQueueCutInTests
     [UnityTearDown]
     public IEnumerator UnloadHallway()
     {
+        ProfessorBattle.Instant = false;
+        if (ProfessorBattle.Current != null)
+            ProfessorBattle.Current.Close();
+
         // Leave an empty scene behind so later tests don't run inside the hallway.
         Scene hallway = SceneManager.GetSceneByName("Stage02_Hallway");
         if (!hallway.IsValid() || !hallway.isLoaded)
@@ -61,10 +65,26 @@ public class LunchQueueCutInTests
         for (int i = 1; i < line.Length - 1; i++)
             AssertSameSpot(startPositions[i - 1], line[i].position, $"Student {i} moved back one spot");
 
-        // Trying to pass the first student: caught, told off, sent to the back.
+        // Trying to pass the first student starts the professor battle; losing it gets you
+        // told off and sent to the back.
         int caught = 0;
         queue.OnCaughtCutting.AddListener(() => caught++);
+        ProfessorBattle.Instant = true;
         Assert.IsTrue(queue.CutIn());
+        Assert.IsTrue(ProfessorBattle.IsOpen, "Battle starts.");
+        Assert.IsTrue(queue.IsInBattle);
+        Assert.IsFalse(queue.CutIn(), "No cutting during the battle.");
+        ProfessorBattle battle = ProfessorBattle.Current;
+        battle.SetStats(1, 999);
+        yield return WaitForPhase(battle, ProfessorBattle.Phase.Commands);
+        battle.Choose(ProfessorBattle.Command.Fight);
+        yield return WaitForPhase(battle, ProfessorBattle.Phase.Skills);
+        battle.ChooseSkill(0); // a glare does no damage; the professor hits back and wins
+        float end = Time.time + 5f;
+        while (ProfessorBattle.IsOpen && Time.time < end)
+            yield return null;
+        Assert.IsFalse(ProfessorBattle.IsOpen, "Battle over.");
+        Assert.AreEqual(ProfessorBattle.Result.Lost, battle.Outcome);
         yield return new WaitForFixedUpdate();
         Assert.AreEqual(1, caught);
         Assert.IsTrue(DialogueSystem.Instance.IsOpen);
@@ -129,6 +149,17 @@ public class LunchQueueCutInTests
         yield return new WaitForFixedUpdate();
         Assert.IsFalse(player.IsMovementLocked);
         Assert.AreEqual(0, queue.PlayerSlot);
+    }
+
+    private static IEnumerator WaitForPhase(ProfessorBattle battle, ProfessorBattle.Phase phase)
+    {
+        // Let the battle react to the last choice first.
+        for (int i = 0; i < 3; i++)
+            yield return null;
+        float end = Time.time + 5f;
+        while (battle != null && battle.CurrentPhase != phase && Time.time < end)
+            yield return null;
+        Assert.AreEqual(phase, battle.CurrentPhase);
     }
 
     private static IEnumerator WaitForSwap(LunchQueue queue)

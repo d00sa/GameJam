@@ -15,7 +15,11 @@ public sealed class LunchQueue : MonoBehaviour
     [SerializeField] private GameObject cutInHint;
     [Tooltip("How long one swap with the student in front takes.")]
     [SerializeField, Min(0f)] private float swapDuration = 0.15f;
-    [Tooltip("What the front student says when you try to cut past them. You are then sent to the back.")]
+    [Tooltip("Trying to cut past the first student starts a battle with the professor.")]
+    [SerializeField] private bool battleAtFront = true;
+    [Tooltip("Called when the player beats the professor and stands at the very front.")]
+    [SerializeField] private UnityEvent onReachedFront = new UnityEvent();
+    [Tooltip("What the front student says when you lose (or, without the battle, get caught). You are then sent to the back.")]
     [TextArea(1, 2)]
     [SerializeField] private string[] caughtLines = { "새치기 하지 마세요!" };
     [Tooltip("Called when the player is caught trying to cut to the very front.")]
@@ -43,6 +47,10 @@ public sealed class LunchQueue : MonoBehaviour
     public bool IsSwapping => swapping != null;
     public float Spacing => spacing;
     public UnityEvent OnCaughtCutting => onCaughtCutting;
+    public UnityEvent OnReachedFront => onReachedFront;
+    public bool IsAtFront => queuedPlayer != null && playerSlot == activeCount;
+    public bool IsInBattle { get; private set; }
+    public bool BattleAtFront { get => battleAtFront; set => battleAtFront = value; }
 
     private void Awake()
     {
@@ -92,7 +100,7 @@ public sealed class LunchQueue : MonoBehaviour
     /// </summary>
     public bool CutIn()
     {
-        if (queuedPlayer == null || swapping != null || playerSlot >= activeCount)
+        if (queuedPlayer == null || swapping != null || IsInBattle || playerSlot >= activeCount)
             return false;
 
         // A conversation with the student in front ends when you push past them.
@@ -102,7 +110,15 @@ public sealed class LunchQueue : MonoBehaviour
 
         if (playerSlot == activeCount - 1)
         {
-            GetCaught(students.GetChild(playerSlot));
+            if (battleAtFront)
+            {
+                IsInBattle = true;
+                ProfessorBattle.Begin(OnBattleFinished);
+            }
+            else
+            {
+                GetCaught(students.GetChild(playerSlot));
+            }
             return true;
         }
 
@@ -126,6 +142,36 @@ public sealed class LunchQueue : MonoBehaviour
         }
 
         return true;
+    }
+
+    private void OnBattleFinished(ProfessorBattle.Result result)
+    {
+        IsInBattle = false;
+        if (queuedPlayer == null)
+            return;
+
+        switch (result)
+        {
+            case ProfessorBattle.Result.Won:
+                // The first student steps back one spot; the player takes the very front.
+                Transform first = students.GetChild(activeCount - 1);
+                first.position = slots[activeCount - 1];
+                playerSlot = activeCount;
+                queuedPlayer.LockAt(slots[activeCount]);
+                RefreshCutInHint();
+                onReachedFront.Invoke();
+                break;
+
+            case ProfessorBattle.Result.Lost:
+                GetCaught(students.GetChild(activeCount - 1));
+                break;
+
+            default: // ran away: quietly back to the end of the line
+                ResetLine();
+                queuedPlayer.LockAt(slots[0]);
+                RefreshCutInHint();
+                break;
+        }
     }
 
     private void GetCaught(Transform frontStudent)
@@ -177,12 +223,14 @@ public sealed class LunchQueue : MonoBehaviour
 
     private void OnCutInPressed(InputAction.CallbackContext context)
     {
-        CutIn();
+        if (!ProfessorBattle.IsOpen)
+            CutIn();
     }
 
     private void LeaveQueue(InputAction.CallbackContext context)
     {
-        ReleasePlayer();
+        if (!ProfessorBattle.IsOpen)
+            ReleasePlayer();
     }
 
     /// <summary>Same as pressing Q: leave the line, from wherever you are in it.</summary>
@@ -198,6 +246,10 @@ public sealed class LunchQueue : MonoBehaviour
         if (queuedPlayer == null)
             return;
 
+        if (IsInBattle && ProfessorBattle.Current != null)
+            ProfessorBattle.Current.Close();
+        IsInBattle = false;
+
         // Everyone you cut past steps back into their own place.
         ResetLine();
 
@@ -210,7 +262,7 @@ public sealed class LunchQueue : MonoBehaviour
     private void RefreshCutInHint()
     {
         if (cutInHint != null)
-            cutInHint.SetActive(queuedPlayer != null);
+            cutInHint.SetActive(queuedPlayer != null && playerSlot < activeCount);
     }
 
     private void OnDisable()
