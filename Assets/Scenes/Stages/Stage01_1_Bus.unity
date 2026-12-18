@@ -396,6 +396,8 @@ MonoBehaviour:
   braking: 4.5
   driveTime: {x: 2.5, y: 5}
   stopTime: {x: 1.2, y: 3}
+  stopBell: {fileID: 11400000, guid: 3878ea351fee8504e84464fdde2e4230, type: 2}
+  hurryFactor: 2.2
   rumble: 0.035
   lurch: 0.06
   passengerLurch: 0.12
@@ -8380,13 +8382,45 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1467810234925060769, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1367411818}
   m_SourcePrefab: {fileID: 100100000, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
 --- !u!4 &1367411816 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5063997367237507636, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
   m_PrefabInstance: {fileID: 1367411815}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1367411817 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1467810234925060769, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+  m_PrefabInstance: {fileID: 1367411815}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1367411818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1367411817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1757d848841389f43ac8658d4e16a05a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameJam.Runtime::DriverThreat
+  hammer: {fileID: 11400000, guid: bdf80c76985356541a7cd68b64ecad55, type: 2}
+  closeUp: {fileID: 6176546779684853274, guid: 559c568a2ba723642b60e14946e4f9c0, type: 3}
+  bus: {fileID: 48568812}
+  playerName: "\uB098"
+  playerLines:
+  - "(\uBE44\uC0C1 \uB9DD\uCE58\uB97C \uC2AC\uCA4D \uAEBC\uB0B4 \uB4E0\uB2E4)"
+  - "\uAE30\uC0AC\uB2D8\u2026 \uC880 \uBC1F\uC544 \uC8FC\uC2DC\uC8E0."
+  driverLines:
+  - "\uD788, \uD788\uC775!"
+  - "\uC54C, \uC54C\uACA0\uC2B5\uB2C8\uB2E4! \uAF49 \uC7A1\uC73C\uC138\uC694!!"
+  alreadyLines:
+  - "\uC774, \uC774\uBBF8 \uCD5C\uB300\uB85C \uBC1F\uACE0 \uC788\uC5B4\uC694!"
 --- !u!1 &1391386549
 GameObject:
   m_ObjectHideFlags: 0
