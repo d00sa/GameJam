@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -23,6 +24,7 @@ public class DialogueSystem : MonoBehaviour
     [SerializeField] private UnityEvent onDialogueEnded = new UnityEvent();
 
     private static DialogueSystem instance;
+    private readonly Queue<string> queuedLines = new Queue<string>();
     private PlayerInputHandler lockedPlayer;
     private PlayerInteractor currentListener;
 
@@ -42,6 +44,9 @@ public class DialogueSystem : MonoBehaviour
             return instance;
         }
     }
+
+    /// <summary>The scene's dialogue system if there is one (never creates one).</summary>
+    public static DialogueSystem Existing => instance != null ? instance : FindAnyObjectByType<DialogueSystem>();
 
     public bool IsOpen { get; private set; }
     public Npc CurrentNpc { get; private set; }
@@ -107,6 +112,25 @@ public class DialogueSystem : MonoBehaviour
         onLineShown.Invoke(CurrentSpeaker, CurrentLine);
     }
 
+    /// <summary>
+    /// Shows several lines from something that is not an NPC (a hotspot, an object...).
+    /// Each Advance shows the next one; after the last the dialogue closes.
+    /// </summary>
+    public void ShowLines(string speaker, IReadOnlyList<string> lines, PlayerInteractor listener = null)
+    {
+        queuedLines.Clear();
+        if (lines == null || lines.Count == 0)
+        {
+            return;
+        }
+
+        for (int i = 1; i < lines.Count; i++)
+        {
+            queuedLines.Enqueue(lines[i]);
+        }
+        Show(speaker, lines[0], listener);
+    }
+
     public static bool TryAdvance(PlayerInteractor listener)
     {
         if (instance == null || instance.CurrentNpc == null || instance.currentListener != listener)
@@ -118,6 +142,12 @@ public class DialogueSystem : MonoBehaviour
 
     public void Advance()
     {
+        if (queuedLines.Count > 0)
+        {
+            Show(CurrentSpeaker, queuedLines.Dequeue(), currentListener);
+            return;
+        }
+
         if (CurrentNpc != null)
             CurrentNpc.Interact(currentListener);
         else
@@ -132,6 +162,7 @@ public class DialogueSystem : MonoBehaviour
         }
 
         IsOpen = false;
+        queuedLines.Clear();
         CurrentNpc = null;
         currentListener = null;
         CurrentSpeaker = string.Empty;

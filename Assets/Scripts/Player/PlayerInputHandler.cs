@@ -65,6 +65,17 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void OnInteractPerformed(InputAction.CallbackContext context)
     {
+        // In the first-person view F only moves a conversation on; the map behind it is not interactable.
+        if (FirstPersonView.IsAnyOpen)
+        {
+            DialogueSystem dialogue = DialogueSystem.Existing;
+            if (dialogue != null && dialogue.IsOpen)
+            {
+                dialogue.Advance();
+            }
+            return;
+        }
+
         interactor.TryInteract();
     }
 }
