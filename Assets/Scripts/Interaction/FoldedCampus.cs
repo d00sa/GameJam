@@ -9,6 +9,17 @@ public sealed class FoldedCampus : MonoBehaviour
     [SerializeField] private Vector3 planterOffset = new Vector3(8f, 0f, -3.4f);
     [SerializeField] private Transform plaza;
     [SerializeField, Min(0f)] private float extraWidth = 6f;
+    [Tooltip("The first time the campus shows up after folding the map, it falls out of the sky.")]
+    [SerializeField] private bool meteorEntrance = true;
+
+    /// <summary>The campus has already crashed down once (it just stands there after that).</summary>
+    public static bool HasLanded { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    internal static void ResetLanding()
+    {
+        HasLanded = false;
+    }
 
     private void Awake()
     {
@@ -28,5 +39,11 @@ public sealed class FoldedCampus : MonoBehaviour
         entrancePosition.z = gateBounds.min.z;
         entrance.transform.position = entrancePosition;
         entrance.gameObject.SetActive(true);
+
+        if (meteorEntrance && !HasLanded)
+        {
+            HasLanded = true;
+            gate.AddComponent<MeteorLanding>();
+        }
     }
 }

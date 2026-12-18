@@ -210,6 +210,7 @@ public sealed class GameSession : MonoBehaviour
         RestoreTimeScale();
         Inventory.Instance.Clear();
         CafeMap.ResetShortcut();
+        FoldedCampus.ResetLanding();
         hud.SetNotice(string.Empty);
         noticeUntil = 0d;
         LoadStage(FirstStage, 1);
