@@ -98,6 +98,8 @@ public class WaterGunShowdownTests
         Assert.IsNotNull(roulette.Look.opponent);
         Assert.AreEqual("Guard", roulette.Look.arms.name, "First-person arms from the lunch queue fight.");
         Assert.IsNotNull(GameObject.Find("Arms"));
+        Assert.AreEqual("WaterGunBack", GameObject.Find("Weapon").GetComponent<UnityEngine.UI.Image>().sprite.name,
+            "You hold it and see it from behind.");
         Assert.IsNotNull(roulette.Look.weapon);
         Assert.AreEqual(4, roulette.Game.Lives[(int)RouletteGame.Side.Opponent]);
 

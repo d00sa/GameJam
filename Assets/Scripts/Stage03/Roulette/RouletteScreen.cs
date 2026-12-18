@@ -16,6 +16,10 @@ public sealed class RouletteLook
     public Vector2 opponentPosition = new Vector2(0f, 120f);
     public Sprite weapon;         // nozzle pointing left; held in the right fist
     public Sprite arms;           // first-person arms (bottom centre), drawn over the weapon's grip
+    public Sprite heldWeapon;     // optional: the weapon seen from behind, gripped in the right fist
+    public Vector2 heldGrip = new Vector2(0.62f, 0.125f);   // where the fist holds it (0..1 of the sprite)
+    public Vector2 heldNozzle = new Vector2(0.49f, 0.62f);  // where the water comes out
+    public float heldScale = 6.2f;                         // screen pixels per sprite pixel
     public Color hitColor = new Color32(70, 160, 255, 255);
 }
 
@@ -421,13 +425,10 @@ public sealed class RouletteScreen : MonoBehaviour
             // First-person hands: the weapon in the right fist, arms drawn over its grip.
             hands = new GameObject("Hands", typeof(RectTransform)).GetComponent<RectTransform>();
             hands.SetParent(root, false);
-            if (Look.weapon != null)
+            if (Look.weapon != null || Look.heldWeapon != null)
             {
                 weapon = NewImage("Weapon", hands, Color.white);
-                weapon.sprite = Look.weapon;
                 weapon.preserveAspect = true;
-                weapon.rectTransform.sizeDelta = new Vector2(330f, 216f);
-                weapon.rectTransform.pivot = new Vector2(0.72f, 0.22f); // the grip
                 weapon.rectTransform.anchoredPosition = RightFist;
             }
             if (Look.arms != null)
@@ -581,7 +582,9 @@ public sealed class RouletteScreen : MonoBehaviour
             return new Vector2(0f, -300f);
         var corners = new Vector3[4];
         weapon.rectTransform.GetWorldCorners(corners);
-        Vector3 world = (corners[0] + corners[1]) * 0.5f; // left edge = nozzle
+        Vector3 world = showingHeld
+            ? Vector3.Lerp(Vector3.Lerp(corners[0], corners[3], Look.heldNozzle.x), Vector3.Lerp(corners[1], corners[2], Look.heldNozzle.x), Look.heldNozzle.y)
+            : (corners[0] + corners[1]) * 0.5f; // side view: left edge = nozzle
         return root.InverseTransformPoint(world);
     }
 
@@ -594,8 +597,34 @@ public sealed class RouletteScreen : MonoBehaviour
         }
         if (weapon != null)
         {
-            weapon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f);
+            ShowWeapon(Look.heldWeapon != null);
+            weapon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, RestAngle);
             weapon.rectTransform.localScale = Vector3.one;
+        }
+    }
+
+    private bool showingHeld;
+    private float RestAngle => showingHeld ? 0f : -12f;
+
+    // Back view in your fist, or the side view (when turning it on yourself, or if there's no back view).
+    private void ShowWeapon(bool held)
+    {
+        if (weapon == null) return;
+        held &= Look.heldWeapon != null;
+        if (!held && Look.weapon == null) held = Look.heldWeapon != null;
+        showingHeld = held;
+        var rt = weapon.rectTransform;
+        if (held)
+        {
+            weapon.sprite = Look.heldWeapon;
+            rt.pivot = Look.heldGrip;
+            rt.sizeDelta = new Vector2(Look.heldWeapon.rect.width, Look.heldWeapon.rect.height) * Look.heldScale;
+        }
+        else
+        {
+            weapon.sprite = Look.weapon;
+            rt.pivot = new Vector2(0.72f, 0.22f);
+            rt.sizeDelta = new Vector2(330f, 216f);
         }
     }
 
@@ -607,7 +636,10 @@ public sealed class RouletteScreen : MonoBehaviour
         bool atMe = target == RouletteGame.Side.Player;
         Vector2 to = !mine ? new Vector2(0f, -420f) : atMe ? new Vector2(-40f, 60f) : new Vector2(-60f, 70f);
         float handsTilt = mine && !atMe ? 6f : 0f;
-        float gunAngle = mine ? (atMe ? 160f : -24f) : -12f;
+        if (mine && atMe)
+            ShowWeapon(false); // turn it around: now you see it from the side
+        float startAngle = RestAngle;
+        float gunAngle = mine ? (atMe ? 160f : (showingHeld ? 0f : -24f)) : RestAngle;
         float gunScale = mine && atMe ? 1.35f : 1f;
         Vector2 from = hands.anchoredPosition;
         for (float t = 0f; t < 0.35f; t += Time.deltaTime)
@@ -617,7 +649,7 @@ public sealed class RouletteScreen : MonoBehaviour
             hands.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, handsTilt, k));
             if (weapon != null)
             {
-                weapon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-12f, gunAngle, k));
+                weapon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(startAngle, gunAngle, k));
                 weapon.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, gunScale, k);
             }
             yield return null;

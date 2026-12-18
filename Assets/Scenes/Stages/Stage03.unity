@@ -764,6 +764,7 @@ MonoBehaviour:
   background: {fileID: 220675492}
   waterGun: {fileID: 2081512604}
   arms: {fileID: 1649301425, guid: aa10818a3435e12458b011ba0c4d3fbe, type: 3}
+  heldGun: {fileID: 21300000, guid: 484a3053e4f6413c843dc42d1399b549, type: 3}
   approachSeconds: 7
   affectionPerHit: 30
   speaker: "\uAD50\uC218\uB2D8"
