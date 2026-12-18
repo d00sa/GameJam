@@ -1,0 +1,128 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+public class WaterGunShowdownTests
+{
+    private ProfessorConsultation consultation;
+    private WaterGunShowdown showdown;
+
+    [UnitySetUp]
+    public IEnumerator LoadStage3()
+    {
+        RouletteScreen.Instant = true;
+        yield return SceneManager.LoadSceneAsync("Stage03");
+        yield return null;
+        consultation = Object.FindAnyObjectByType<ProfessorConsultation>();
+        showdown = Object.FindAnyObjectByType<WaterGunShowdown>();
+        Assert.IsNotNull(showdown, "Stage 3 has the water gun showdown.");
+        Assert.AreSame(showdown, consultation.Showdown);
+    }
+
+    [UnityTearDown]
+    public IEnumerator Cleanup()
+    {
+        RouletteScreen.Instant = false;
+        if (RouletteScreen.Current != null)
+            Object.Destroy(RouletteScreen.Current.gameObject);
+        var empty = SceneManager.CreateScene("AfterWaterGun" + Time.frameCount);
+        SceneManager.SetActiveScene(empty);
+        yield return SceneManager.UnloadSceneAsync("Stage03");
+    }
+
+    private IEnumerator StartShowdown()
+    {
+        consultation.ChangeAffection(AffectionSystem.Maximum);
+        Assert.AreEqual(100, consultation.Affection);
+        consultation.BeginShowdown();
+        yield return null;
+        Assert.AreEqual(WaterGunShowdown.Status.Approaching, showdown.State);
+    }
+
+    [UnityTest]
+    public IEnumerator WaterGunSitsInTheOfficeAndTheProfessorComesCloser()
+    {
+        var gun = showdown.WaterGun;
+        Assert.IsNotNull(gun);
+        Assert.AreEqual("WaterGun", gun.image.sprite.name);
+        float scale = showdown.Professor.localScale.x;
+        showdown.ApproachSeconds = 3f;
+        yield return StartShowdown();
+        yield return new WaitForSeconds(1f);
+        Assert.Greater(showdown.Professor.localScale.x, scale * 1.05f, "He's coming closer.");
+    }
+
+    [UnityTest]
+    public IEnumerator TooSlowIsGameOverAndRTriesAgain()
+    {
+        showdown.ApproachSeconds = 0.2f;
+        yield return StartShowdown();
+        yield return new WaitForSeconds(0.4f);
+        Assert.AreEqual(WaterGunShowdown.Status.GameOver, showdown.State);
+        Assert.IsTrue(showdown.GameOverText.Contains("대학원생"));
+
+        showdown.Retry();
+        yield return null;
+        Assert.AreEqual(WaterGunShowdown.Status.Idle, showdown.State);
+        Assert.AreEqual(20, consultation.Affection, "Stage 3 starts over.");
+        Assert.IsFalse(consultation.InShowdown);
+    }
+
+    [UnityTest]
+    public IEnumerator SplashingTheProfessorDropsAffectionUntilHeSnaps()
+    {
+        showdown.Settings.playerLives = 60; // so the test can't lose
+        yield return StartShowdown();
+        showdown.PickUpGun();
+        Assert.AreEqual(WaterGunShowdown.Status.Roulette, showdown.State);
+        var roulette = showdown.Roulette;
+        Assert.IsNotNull(roulette);
+        Assert.IsNotNull(roulette.Look.background, "Played facing the professor in his office.");
+        Assert.IsNotNull(roulette.Look.weapon);
+        Assert.AreEqual(4, roulette.Game.Lives[(int)RouletteGame.Side.Opponent]);
+
+        for (int f = 0; f < 60 && roulette.CurrentPhase != RouletteScreen.Phase.Choosing; f++)
+            yield return null;
+        roulette.Game.SetRounds(true);
+        roulette.AimAtOpponent();
+        for (int f = 0; f < 60 && consultation.Affection == 100; f++)
+            yield return null;
+        Assert.AreEqual(100 - showdown.AffectionPerHit, consultation.Affection, "One splash, less affection.");
+
+        for (int frame = 0; frame < 5000 && RouletteScreen.IsOpen; frame++)
+        {
+            if (roulette.CurrentPhase == RouletteScreen.Phase.Choosing)
+            {
+                roulette.Game.SetRounds(true);
+                roulette.AimAtOpponent();
+            }
+            yield return null;
+        }
+        Assert.IsFalse(RouletteScreen.IsOpen);
+        Assert.Less(consultation.Affection, 0);
+        Assert.AreEqual(Stage03State.RageDialogue, consultation.State, "On to the angry professor (then the chase).");
+        Assert.AreEqual(WaterGunShowdown.Status.Done, showdown.State);
+    }
+
+    [UnityTest]
+    public IEnumerator GettingSoakedIsGameOver()
+    {
+        showdown.Settings.playerLives = 1;
+        yield return StartShowdown();
+        showdown.PickUpGun();
+        var roulette = showdown.Roulette;
+        for (int frame = 0; frame < 2000 && RouletteScreen.IsOpen; frame++)
+        {
+            if (roulette.CurrentPhase == RouletteScreen.Phase.Choosing)
+            {
+                roulette.Game.SetRounds(true);
+                roulette.AimAtSelf();
+            }
+            yield return null;
+        }
+        Assert.AreEqual(WaterGunShowdown.Status.GameOver, showdown.State);
+        Assert.IsTrue(showdown.GameOverText.Contains("젖은"));
+    }
+}

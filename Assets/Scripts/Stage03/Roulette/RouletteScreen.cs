@@ -5,6 +5,19 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+/// <summary>Optional art: with it the roulette is played facing the opponent over a background.</summary>
+public sealed class RouletteLook
+{
+    public Sprite background;
+    public Sprite opponent;
+    public Sprite opponentHit;    // shown for a moment when the opponent gets hit
+    public Sprite opponentHappy;  // shown for a moment when you get hit
+    public Vector2 opponentSize = new Vector2(576f, 768f);
+    public Vector2 opponentPosition = new Vector2(0f, 120f);
+    public Sprite weapon;         // drawn bottom-right, nozzle pointing left
+    public Color hitColor = new Color32(70, 160, 255, 255);
+}
+
 /// <summary>
 /// Plain placeholder screen for <see cref="RouletteGame"/> (no art needed): the opponent at the top,
 /// the loaded rounds in the middle, you at the bottom, messages and a menu below.
@@ -28,6 +41,11 @@ public sealed class RouletteScreen : MonoBehaviour
     public IReadOnlyList<string> Options => options;
     /// <summary>Tests: the opponent waits until this is false.</summary>
     public bool HoldOpponent { get; set; }
+    /// <summary>Called right after every shot (before its message).</summary>
+    public event Action<RouletteGame.Shot> Fired;
+    /// <summary>Optional: replaces the "name  life" label for a side.</summary>
+    public Func<RouletteGame.Side, string> LifeLabel { get; set; }
+    public RouletteLook Look { get; private set; }
 
     private RouletteSettings S => Game.Settings;
     private Action<Result> onFinished;
@@ -58,11 +76,14 @@ public sealed class RouletteScreen : MonoBehaviour
     private RectTransform menu;
     private readonly List<Text> optionTexts = new List<Text>();
     private Image flash;
+    private Image opponentImage;
+    private Image weapon;
+    private int reactionToken;
     private bool revealRounds;
     private AudioSource audioSource;
 
     /// <summary>Opens the roulette. <paramref name="finished"/> gets the result after the screen closes.</summary>
-    public static RouletteScreen Open(RouletteSettings settings, Action<Result> finished, int? seed = null)
+    public static RouletteScreen Open(RouletteSettings settings, Action<Result> finished, int? seed = null, RouletteLook look = null)
     {
         if (Current != null)
             Current.Close();
@@ -70,6 +91,7 @@ public sealed class RouletteScreen : MonoBehaviour
         var screen = go.AddComponent<RouletteScreen>();
         screen.Game = new RouletteGame(settings, seed);
         screen.onFinished = finished;
+        screen.Look = look;
         Current = screen;
         screen.Build();
         screen.lockedInput = FindAnyObjectByType<PlayerInputHandler>();
@@ -225,21 +247,27 @@ public sealed class RouletteScreen : MonoBehaviour
         Beep(440f, 0.05f);
         yield return Wait(0.6f); // suspense
 
+        yield return Aim(shooter, target);
         var shot = Game.Fire(target);
+        Fired?.Invoke(shot);
         Refresh();
         var extra = new[] { ("shooter", NameOf(shooter)), ("target", NameOf(target)), ("damage", shot.damage.ToString()) };
         if (shot.live)
         {
             Boom();
-            StartCoroutine(Flash(LiveColor));
+            StartCoroutine(Flash(Look != null ? Look.hitColor : LiveColor));
             StartCoroutine(Shake(0.35f, 18f));
+            StartCoroutine(Spray(target, true));
+            StartCoroutine(React(target == RouletteGame.Side.Opponent ? Look?.opponentHit : Look?.opponentHappy));
             yield return Say(target == RouletteGame.Side.Player ? S.hitPlayer : S.hitOpponent, extra);
         }
         else
         {
             Beep(880f, 0.06f);
+            StartCoroutine(Spray(target, false));
             yield return Say(S.blankLine, extra);
         }
+        RestWeapon();
 
         if (Game.IsOver)
             yield break;
@@ -371,14 +399,44 @@ public sealed class RouletteScreen : MonoBehaviour
         root.SetParent(transform, false);
         root.sizeDelta = new Vector2(1920f, 1080f);
 
-        title = Label(root, "", 0, 490, 1200, 60, 40, Color.white, TextAnchor.MiddleCenter);
-        BuildSide(RouletteGame.Side.Opponent, 360);
-        BuildSide(RouletteGame.Side.Player, -110);
+        bool art = Look != null;
+        if (art)
+        {
+            if (Look.background != null)
+            {
+                var scene = NewImage("Scene", root, Color.white);
+                scene.sprite = Look.background;
+                scene.rectTransform.sizeDelta = new Vector2(1920f, 1080f);
+            }
+            if (Look.opponent != null)
+            {
+                opponentImage = NewImage("Opponent", root, Color.white);
+                opponentImage.sprite = Look.opponent;
+                opponentImage.rectTransform.sizeDelta = Look.opponentSize;
+                opponentImage.rectTransform.anchoredPosition = Look.opponentPosition;
+            }
+            var shade = new Color(0f, 0f, 0f, 0.55f);
+            Rect("Top Shade", 0, 465, 1920, 150, shade);
+            Rect("Middle Shade", 0, -120, 1920, 250, shade);
+        }
+
+        title = Label(root, "", 0, 505, 1200, 50, 36, Color.white, TextAnchor.MiddleCenter);
+        BuildSide(RouletteGame.Side.Opponent, art ? 455 : 360);
+        BuildSide(RouletteGame.Side.Player, art ? -170 : -110);
 
         roundsRow = new GameObject("Rounds", typeof(RectTransform)).GetComponent<RectTransform>();
         roundsRow.SetParent(root, false);
-        roundsRow.anchoredPosition = new Vector2(0f, 130f);
-        roundsLabel = Label(root, "", 0, 40, 800, 40, 26, new Color(0.8f, 0.82f, 0.9f), TextAnchor.MiddleCenter);
+        roundsRow.anchoredPosition = new Vector2(0f, art ? -40f : 130f);
+        roundsLabel = Label(root, "", art ? -560 : 0, art ? -40 : 40, 400, 40, 26, new Color(0.8f, 0.82f, 0.9f), TextAnchor.MiddleCenter);
+
+        if (art && Look.weapon != null)
+        {
+            weapon = NewImage("Weapon", root, Color.white);
+            weapon.sprite = Look.weapon;
+            weapon.preserveAspect = true;
+            weapon.rectTransform.sizeDelta = new Vector2(330f, 216f);
+            RestWeapon();
+        }
 
         var box = Rect("Message Box", -250, -370, 1300, 230, Panel);
         message = Label(box, "", 0, 0, 1220, 180, 34, Color.white, TextAnchor.MiddleLeft);
@@ -417,7 +475,7 @@ public sealed class RouletteScreen : MonoBehaviour
         for (int s = 0; s < 2; s++)
         {
             var side = (RouletteGame.Side)s;
-            names[s].text = $"{NameOf(side)}  {S.lifeName}";
+            names[s].text = LifeLabel != null ? LifeLabel(side) : $"{NameOf(side)}  {S.lifeName}";
             for (int i = 0; i < lifeCells[s].Count; i++)
                 lifeCells[s][i].color = i < Game.Lives[s] ? LifeOn : LifeOff;
             var list = new List<string>();
@@ -486,6 +544,91 @@ public sealed class RouletteScreen : MonoBehaviour
     {
         if (menu != null)
             menu.gameObject.SetActive(false);
+    }
+
+    private static readonly Vector2 WeaponRest = new Vector2(690f, -60f);
+    private Vector2 FaceOf(RouletteGame.Side side) => side == RouletteGame.Side.Opponent
+        ? (Look != null ? Look.opponentPosition + new Vector2(0f, Look.opponentSize.y * 0.22f) : new Vector2(0f, 360f))
+        : new Vector2(0f, -330f);
+
+    private void RestWeapon()
+    {
+        if (weapon == null) return;
+        weapon.rectTransform.anchoredPosition = WeaponRest;
+        weapon.rectTransform.localRotation = Quaternion.identity;
+        weapon.rectTransform.localScale = Vector3.one;
+    }
+
+    // Swing the weapon toward whoever it's aimed at.
+    private IEnumerator Aim(RouletteGame.Side shooter, RouletteGame.Side target)
+    {
+        if (weapon == null || Instant) yield break;
+        bool atMe = target == RouletteGame.Side.Player;
+        bool mine = shooter == RouletteGame.Side.Player;
+        // The opponent holding it: it points back at the screen from up top.
+        Vector2 to = mine ? (atMe ? new Vector2(140f, -120f) : new Vector2(260f, -20f)) : new Vector2(-150f, 140f);
+        float angle = mine ? (atMe ? 150f : -18f) : 200f;
+        float scale = atMe ? 1.5f : 1f;
+        var rt = weapon.rectTransform;
+        Vector2 from = rt.anchoredPosition;
+        for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / 0.35f);
+            rt.anchoredPosition = Vector2.Lerp(from, to, k);
+            rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, angle, k));
+            rt.localScale = Vector3.one * Mathf.Lerp(1f, scale, k);
+            yield return null;
+        }
+    }
+
+    // Water (or a dry puff) flying from the weapon to the target's face.
+    private IEnumerator Spray(RouletteGame.Side target, bool live)
+    {
+        if (Instant) yield break;
+        Vector2 from = weapon != null ? weapon.rectTransform.anchoredPosition : new Vector2(0f, -300f);
+        Vector2 to = FaceOf(target);
+        Color water = Look != null ? Look.hitColor : LiveColor;
+        int count = live ? 28 : 5;
+        var drops = new List<Image>();
+        for (int i = 0; i < count; i++)
+        {
+            var d = NewImage("Drop", root, live ? water : new Color(0.85f, 0.9f, 1f, 0.7f));
+            float size = live ? UnityEngine.Random.Range(14f, 34f) : 10f;
+            d.rectTransform.sizeDelta = new Vector2(size, size);
+            drops.Add(d);
+        }
+        float travel = 0.25f, life = live ? 0.9f : 0.35f;
+        var offsets = new List<Vector2>();
+        foreach (var _ in drops)
+            offsets.Add(UnityEngine.Random.insideUnitCircle * (live ? 170f : 30f));
+        for (float t = 0f; t < life; t += Time.deltaTime)
+        {
+            for (int i = 0; i < drops.Count; i++)
+            {
+                float delay = i / (float)drops.Count * 0.15f;
+                float k = Mathf.Clamp01((t - delay) / travel);
+                Vector2 end = live ? to + offsets[i] + Vector2.down * Mathf.Max(0f, t - travel) * 260f : from + offsets[i] + Vector2.left * 60f;
+                drops[i].rectTransform.anchoredPosition = Vector2.Lerp(from, end, k);
+                var c = drops[i].color;
+                c.a = (live ? 0.9f : 0.7f) * (1f - Mathf.Clamp01((t - travel) / (life - travel)));
+                drops[i].color = c;
+            }
+            yield return null;
+        }
+        foreach (var d in drops)
+            Destroy(d.gameObject);
+    }
+
+    // The opponent pulls a face for a moment.
+    private IEnumerator React(Sprite face)
+    {
+        if (opponentImage == null || face == null) yield break;
+        int token = ++reactionToken;
+        opponentImage.sprite = face;
+        if (!Instant)
+            yield return new WaitForSeconds(1.6f);
+        if (token == reactionToken && opponentImage != null)
+            opponentImage.sprite = Look.opponent;
     }
 
     private IEnumerator Flash(Color color)
