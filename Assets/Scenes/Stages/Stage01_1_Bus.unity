@@ -360,6 +360,60 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &48568811
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 48568813}
+  - component: {fileID: 48568812}
+  m_Layer: 0
+  m_Name: Bus Ride
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &48568812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 48568811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd61da7332d9474686ba88749466b33, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameJam.Runtime::BusRideEffect
+  square: {fileID: 7482667652216324306, guid: 900b183e9634bba48aee592d9b262bf9, type: 3}
+  shakeCamera: {fileID: 896401056}
+  cruiseSpeed: 6
+  acceleration: 2.5
+  braking: 4.5
+  driveTime: {x: 2.5, y: 5}
+  stopTime: {x: 1.2, y: 3}
+  rumble: 0.035
+  lurch: 0.06
+  passengerLurch: 0.12
+--- !u!4 &48568813
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 48568811}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &52449849
 GameObject:
   m_ObjectHideFlags: 0
@@ -11870,3 +11924,4 @@ SceneRoots:
   - {fileID: 1142845933}
   - {fileID: 998516228}
   - {fileID: 480563610}
+  - {fileID: 48568813}
