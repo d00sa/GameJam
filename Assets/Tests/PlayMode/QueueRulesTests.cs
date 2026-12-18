@@ -10,6 +10,7 @@ public class QueueRulesTests
     private LunchQueue queue;
     private PlayerMovement player;
     private PlayerInteractor interactor;
+    private string firstPersonScene;
 
     [UnitySetUp]
     public IEnumerator LoadHallway()
@@ -19,6 +20,8 @@ public class QueueRulesTests
         player.GetComponent<PlayerInputHandler>().enabled = false;
         interactor = player.GetComponent<PlayerInteractor>();
         queue = Object.FindAnyObjectByType<LunchQueue>();
+        firstPersonScene = queue.FirstPersonScene;
+        queue.FirstPersonScene = string.Empty;
         yield return null;
     }
 
@@ -41,6 +44,21 @@ public class QueueRulesTests
     {
         Assert.AreEqual(expected.x, actual.x, 0.05f, message + " (x)");
         Assert.AreEqual(expected.z, actual.z, 0.05f, message + " (z)");
+    }
+
+    [UnityTest]
+    public IEnumerator TalkingToAStudentWithCombatConfiguredStartsFirstPersonEncounter()
+    {
+        Assert.IsNotEmpty(firstPersonScene);
+        queue.FirstPersonScene = firstPersonScene;
+        queue.GetStudent(5).GetComponent<Npc>().Interact(interactor);
+
+        float end = Time.realtimeSinceStartup + 5f;
+        while (SceneManager.GetActiveScene().path != firstPersonScene && Time.realtimeSinceStartup < end)
+            yield return null;
+
+        Assert.AreEqual(firstPersonScene, SceneManager.GetActiveScene().path);
+        Assert.IsNotNull(Object.FindAnyObjectByType<LunchCombatPlayer>());
     }
 
     [UnityTest]

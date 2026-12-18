@@ -12836,7 +12836,22 @@ MonoBehaviour:
   thought: {fileID: 316127136}
   cutInHint: {fileID: 1317130953}
   swapDuration: 0.15
+  firstPersonScene: Assets/Scenes/Stages/Stage02_1_LunchQueue.unity
+  battleAtFront: 1
   onReachedFront:
+    m_PersistentCalls:
+      m_Calls: []
+  sceneAfterWin: Stage02_Cafeteria
+  sceneLoadDelay: 1
+  caughtLines:
+  - "\uC0C8\uCE58\uAE30 \uD558\uC9C0 \uB9C8\uC138\uC694!"
+  confrontLine: "\uC904\uC744 \uC11C!"
+  confrontOptions:
+  - "\uC0C8\uCE58\uAE30"
+  - "\uC904 \uC11C\uAE30"
+  - "\uB300\uD654 \uB05D\uB0B4\uAE30"
+  blockPastTheFront: 1
+  onCaughtCutting:
     m_PersistentCalls:
       m_Calls: []
 --- !u!65 &1626331021
