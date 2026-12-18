@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(-1000)]
@@ -9,6 +8,7 @@ using UnityEngine.SceneManagement;
 public sealed class GameSession : MonoBehaviour
 {
     private const string FirstStage = "Stage01";
+    private const string TitleScene = "Title";
     private const string Campus = "Stage01_5_KookminUniversity";
     private const string SecondStage = "Stage02";
     private const string ThirdStage = "Stage03";
@@ -18,6 +18,7 @@ public sealed class GameSession : MonoBehaviour
 
     private StageRun run = new StageRun();
     private GameRunHud hud;
+    private RunMenu menu;
     private string pendingScene;
     private int pendingStage;
     private double noticeUntil;
@@ -25,8 +26,16 @@ public sealed class GameSession : MonoBehaviour
     private float timeScaleBeforeResult;
 
     public static bool HasRun => instance != null && instance.run.State != StageRun.Status.Idle;
-    public static bool GameplayBlocked => HasRun && (instance.run.State != StageRun.Status.Playing ||
-        instance.run.RemainingSeconds(Time.unscaledTimeAsDouble) <= 0d);
+    internal static bool DirectBus => HasRun && instance.run.Stage == 1 && instance.run.DirectBus;
+
+    internal static void ConnectBusRoute()
+    {
+        if (HasRun && !GameplayBlocked)
+            instance.run.ConnectBusRoute();
+    }
+    public static bool GameplayBlocked => instance != null && (instance.menu.IsOpen ||
+        (HasRun && (instance.run.State != StageRun.Status.Playing ||
+        instance.run.RemainingSeconds(Time.unscaledTimeAsDouble) <= 0d)));
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Create() => GetOrCreate();
@@ -45,14 +54,30 @@ public sealed class GameSession : MonoBehaviour
     private void Awake()
     {
         hud = gameObject.AddComponent<GameRunHud>();
+        menu = new RunMenu(hud);
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
     private void Start()
     {
-        // Also cover entering Play Mode with a Stage 1 subscene already open.
-        if (IsStageOneScene(SceneManager.GetActiveScene().name))
+        // Direct Play Mode entry can skip the single-scene load callback.
+        var scene = SceneManager.GetActiveScene();
+        if (scene.name == TitleScene && !menu.IsOpen)
+            ShowTitle();
+        else if (IsStageOneScene(scene.name))
             StartStageOneIfIdle();
+    }
+
+    private void ShowTitle()
+    {
+        RestoreTimeScale();
+        pendingScene = null;
+        pendingStage = 0;
+        run = new StageRun();
+        hud.SetVisible(false);
+        hud.HideMessage();
+        ReleaseCursor();
+        menu.Show(null);
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -61,6 +86,14 @@ public sealed class GameSession : MonoBehaviour
             return;
 
         double now = Time.unscaledTimeAsDouble;
+        if (scene.name == TitleScene)
+        {
+            ShowTitle();
+            return;
+        }
+        if (!resultShown)
+            menu.Hide();
+
         if (scene.name == pendingScene)
         {
             bool newRun = pendingStage == 1;
@@ -116,7 +149,7 @@ public sealed class GameSession : MonoBehaviour
 
         session.hud.SetNotice(string.Empty);
         session.hud.ShowMessage("스테이지 1 클리어", $"국민대 도착   +{session.run.ScoreFor(1):N0}점",
-            "잠시 후 강의실로 이동합니다", false);
+            "잠시 후 강의실로 이동합니다");
         session.StartCoroutine(session.ContinueFromCampus());
     }
 
@@ -150,6 +183,23 @@ public sealed class GameSession : MonoBehaviour
 
     private void Update()
     {
+        if (menu.IsOpen)
+        {
+            if (pendingScene != null)
+                return;
+
+            switch (menu.ReadCommand())
+            {
+                case RunMenu.Command.Start:
+                    Restart();
+                    break;
+                case RunMenu.Command.Title:
+                    LoadStage(TitleScene, 0);
+                    break;
+            }
+            return;
+        }
+
         if (!HasRun)
             return;
 
@@ -166,8 +216,6 @@ public sealed class GameSession : MonoBehaviour
         {
             if (!resultShown && pendingScene == null)
                 ShowResult();
-            if (pendingScene == null && Keyboard.current?.rKey.wasPressedThisFrame == true)
-                Restart();
         }
     }
 
@@ -192,11 +240,8 @@ public sealed class GameSession : MonoBehaviour
         Time.timeScale = 0f;
         ReleaseCursor();
 
-        string detail = $"1단계 {run.ScoreFor(1):N0}점  ·  2단계 {run.ScoreFor(2):N0}점  ·  3단계 {run.ScoreFor(3):N0}점\n총 {run.TotalScore:N0}점";
-        if (!run.IsFinished)
-            detail = $"스테이지 {run.Stage} 시간 초과\n{detail}";
-
-        hud.ShowMessage(run.IsFinished ? "게임 클리어" : "게임 오버", detail, "R   처음부터 다시 하기", true);
+        hud.SetVisible(false);
+        menu.Show(run);
     }
 
     private static void ReleaseCursor()

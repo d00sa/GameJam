@@ -10446,19 +10446,7 @@ MonoBehaviour:
   - "\uAD6D\uBBFC\uB300 \uC55E"
   onRouteConnected:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 1994416642}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 1
-        m_CallState: 2
+      m_Calls: []
   backdropBlurShader: {fileID: 4800000, guid: 721b20a98eb2413a897df1aee6dcce4b, type: 3}
   marker: {fileID: 11400000, guid: ea43d46003d447bdba600a046830c131, type: 2}
   routeArtwork: {fileID: 2800000, guid: c79181c48cd649afa056ac11962007cc, type: 3}

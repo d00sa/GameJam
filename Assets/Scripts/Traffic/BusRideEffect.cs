@@ -12,6 +12,7 @@ public sealed class BusRideEffect : MonoBehaviour
     private const float SceneryY = -0.5f;
     private const float HalfLength = 15f;           // scenery spans z in [-15, 15]
     private const float Span = HalfLength * 2f;
+    private const double DirectTripSeconds = 10d;
 
     [Tooltip("Plain square sprite used to draw the road outside.")]
     [SerializeField] private Sprite square;
@@ -58,6 +59,8 @@ public sealed class BusRideEffect : MonoBehaviour
     private float distanceTraveled;
     private int shownProgress = -1;
     private bool arriving;
+    private double boardedAt;
+    private bool directTrip;
 
     /// <summary>Current bus speed (0 when stuck in traffic).</summary>
     public float Speed { get; private set; }
@@ -97,6 +100,8 @@ public sealed class BusRideEffect : MonoBehaviour
 
     private void Start()
     {
+        directTrip = GameSession.DirectBus;
+        boardedAt = Time.unscaledTimeAsDouble;
         if (shakeCamera == null && Camera.main != null)
             shakeCamera = Camera.main.transform;
         if (shakeCamera != null)
@@ -121,7 +126,7 @@ public sealed class BusRideEffect : MonoBehaviour
         if (dt <= 0f || arriving || GameSession.GameplayBlocked)
             return;
 
-        bool noStops = NoStops;
+        bool noStops = directTrip || NoStops;
         if (noStops)
         {
             driving = true;
@@ -138,8 +143,16 @@ public sealed class BusRideEffect : MonoBehaviour
             ? Mathf.MoveTowards(Speed, cruiseSpeed, acceleration * dt)
             : Mathf.MoveTowards(Speed, 0f, braking * dt);
 
-        float travelRatio = noStops || IsHurrying ? 1f : congestedTravelRatio;
-        distanceTraveled = Mathf.Min(campusDistance, distanceTraveled + Speed * dt * travelRatio);
+        if (directTrip)
+        {
+            double elapsed = Time.unscaledTimeAsDouble - boardedAt;
+            distanceTraveled = campusDistance * Mathf.Clamp01((float)(elapsed / DirectTripSeconds));
+        }
+        else
+        {
+            float travelRatio = noStops || IsHurrying ? 1f : congestedTravelRatio;
+            distanceTraveled = Mathf.Min(campusDistance, distanceTraveled + Speed * dt * travelRatio);
+        }
         int progress = Mathf.FloorToInt(100f * distanceTraveled / campusDistance);
         if (progress != shownProgress)
         {

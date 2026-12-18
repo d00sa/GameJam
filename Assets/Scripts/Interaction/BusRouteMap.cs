@@ -37,7 +37,7 @@ public sealed class BusRouteMap : MonoBehaviour, IInteractable
     private Vector2 previousPointer;
     private bool painting;
 
-    public bool IsConnected => markedStops != null && unmarkedMiddleStops == 0;
+    public bool IsConnected => GameSession.DirectBus || (markedStops != null && unmarkedMiddleStops == 0);
 
     public void Interact(PlayerInteractor interactor)
     {
@@ -131,6 +131,7 @@ public sealed class BusRouteMap : MonoBehaviour, IInteractable
         if (!wasConnected && IsConnected)
         {
             status.gameObject.SetActive(true);
+            GameSession.ConnectBusRoute();
             onRouteConnected.Invoke();
         }
     }
@@ -317,7 +318,7 @@ public sealed class BusRouteMap : MonoBehaviour, IInteractable
         Place(ink.rectTransform, board, Vector2.zero, Vector2.one);
         ink.texture = inkTexture;
         ink.raycastTarget = false;
-        status = AddLabel("Connection Status", "직결 완료\n왼쪽 보도 끝", new Vector2(0.80f, 0.122f), new Vector2(0.918f, 0.225f), 25);
+        status = AddLabel("Connection Status", "직결 완료\n버스 탑승", new Vector2(0.80f, 0.122f), new Vector2(0.918f, 0.225f), 25);
         status.gameObject.SetActive(IsConnected);
         room.gameObject.SetActive(false);
     }

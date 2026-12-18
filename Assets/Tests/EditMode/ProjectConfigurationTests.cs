@@ -5,6 +5,15 @@ using UnityEngine.Rendering;
 public class ProjectConfigurationTests
 {
     [Test]
+    public void TitleOpensBeforeTheFirstStage()
+    {
+        var enabled = System.Array.FindAll(EditorBuildSettings.scenes, scene => scene.enabled);
+        Assert.AreEqual("Assets/Scenes/Title.unity", enabled[0].path);
+        Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(enabled[0].path));
+        Assert.IsTrue(System.Array.Exists(enabled, scene => scene.path == "Assets/Scenes/Stages/Stage01.unity"));
+    }
+
+    [Test]
     public void RenderPipelineConfigured()
     {
         Assert.IsNotNull(

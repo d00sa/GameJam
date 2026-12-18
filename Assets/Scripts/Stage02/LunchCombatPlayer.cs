@@ -49,6 +49,8 @@ public sealed class LunchCombatPlayer : MonoBehaviour
     private bool previousCursor;
     private Image hands;
     private Text healthLabel;
+    private Image healthFill;
+    private Text remainingLabel;
     private Text prompt;
     private Text hitMarker;
     private Image damageFlash;
@@ -265,9 +267,17 @@ public sealed class LunchCombatPlayer : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        OnHealthChanged(health.Current, health.Maximum);
+    }
+
     private void OnHealthChanged(int current, int maximum)
     {
-        UpdateHealthLabel();
+        float fraction = (float)current / maximum;
+        healthFill.rectTransform.anchorMax = new Vector2(fraction, 1f);
+        healthFill.color = fraction <= .3f ? new Color32(200, 46, 51, 255) : new Color32(15, 133, 95, 255);
+        healthLabel.text = $"체력  {current} / {maximum}";
     }
 
     private void OnDefeated()
@@ -281,12 +291,7 @@ public sealed class LunchCombatPlayer : MonoBehaviour
     public void SetRemaining(int count)
     {
         remaining = count;
-        UpdateHealthLabel();
-    }
-
-    private void UpdateHealthLabel()
-    {
-        healthLabel.text = $"체력 {health.Current} / {health.Maximum}    남은 인원 {remaining}";
+        remainingLabel.text = $"남은 인원  {count}";
     }
 
     private void BuildHud()
@@ -319,9 +324,22 @@ public sealed class LunchCombatPlayer : MonoBehaviour
         MakeLabel("+", new Vector2(.5f, .5f), Vector2.zero, new Vector2(42, 42), 22);
         hitMarker = MakeLabel("×", new Vector2(.5f, .5f), Vector2.zero, new Vector2(52, 52), 35);
         hitMarker.color = Color.clear;
-        healthLabel = MakeLabel("", new Vector2(.5f, 1), new Vector2(0, -30), new Vector2(620, 44), 24);
+        var topLeft = new Vector2(0, 1);
+        var barCenter = new Vector2(140, -40);
+        var barSize = new Vector2(240, 36);
+        var track = new GameObject("Health Bar", typeof(Image)).GetComponent<Image>();
+        Place(track.rectTransform, topLeft, barCenter, barSize);
+        track.color = new Color32(20, 26, 38, 240);
+        track.raycastTarget = false;
+        healthFill = new GameObject("Health Fill", typeof(Image)).GetComponent<Image>();
+        healthFill.rectTransform.SetParent(track.transform, false);
+        healthFill.rectTransform.anchorMin = Vector2.zero;
+        healthFill.rectTransform.offsetMin = healthFill.rectTransform.offsetMax = Vector2.zero;
+        healthFill.raycastTarget = false;
+        healthLabel = MakeLabel("", topLeft, barCenter, barSize, 20);
+        remainingLabel = MakeLabel("", topLeft, new Vector2(140, -77), new Vector2(240, 30), 19);
+        remainingLabel.alignment = TextAnchor.MiddleLeft;
         prompt = MakeLabel("", new Vector2(.5f, .5f), new Vector2(0, -64), new Vector2(660, 50), 28);
-        UpdateHealthLabel();
     }
 
     private Text MakeLabel(string value, Vector2 anchor, Vector2 offset, Vector2 size, int fontSize)
