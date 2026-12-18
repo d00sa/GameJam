@@ -3,8 +3,9 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// Keeps one lane of traffic flowing: spawns random vehicles at this transform,
-/// driving along its forward direction, with a minimum gap between them.
+/// Keeps one lane of traffic flowing: spawns random vehicles at this transform, driving along its
+/// forward direction, each one a random bumper gap behind the previous one.
+/// Can also slot a special vehicle (e.g. the player's bus) into the flow.
 /// </summary>
 public class VehicleSpawner : MonoBehaviour
 {
@@ -18,44 +19,99 @@ public class VehicleSpawner : MonoBehaviour
     [SerializeField] private VehicleEntry[] vehicles = Array.Empty<VehicleEntry>();
     [SerializeField] private float speed = 8f;
     [SerializeField] private float travelDistance = 60f;
-    [SerializeField] private Vector2 spawnIntervalRange = new Vector2(1f, 3f);
-    [SerializeField] private float minGap = 2f;
+    [Tooltip("Random bumper-to-bumper gap between vehicles (min, max).")]
+    [SerializeField] private Vector2 gapRange = new Vector2(0.3f, 0.55f);
     [Tooltip("Fill the lane with vehicles when the scene starts so the road is never empty.")]
     [SerializeField] private bool prewarm = true;
 
+    [Header("Rush")]
+    [Tooltip("Gap range used while rush mode is on (e.g. while the player's bus waits at the stop).")]
+    [SerializeField] private Vector2 rushGapRange = new Vector2(0.3f, 0.55f);
+
+    private const int MaxSpawnsPerFrame = 4;
+    private const float MaxCatchUp = 20f;
+
     private Vehicle lastSpawned;
-    private float nextSpawnTime;
+    private Vehicle nextPrefab;
+    private float nextGap;
+    private bool isRush;
+    private Vehicle pendingSpecial;
+    private Action<Vehicle> pendingCallback;
+
+    public bool IsRush => isRush;
+    public Vector2 CurrentGapRange => isRush ? rushGapRange : gapRange;
+    public float Speed => speed;
+
+    public void SetRush(bool active)
+    {
+        if (isRush == active)
+        {
+            return;
+        }
+
+        isRush = active;
+        PickNextGap();
+    }
+
+    /// <summary>Spawns <paramref name="prefab"/> as the next vehicle in this lane, as soon as there is room.</summary>
+    public void Enqueue(Vehicle prefab, Action<Vehicle> onSpawned)
+    {
+        pendingSpecial = prefab;
+        pendingCallback = onSpawned;
+    }
 
     private void Start()
     {
+        PickNextGap();
         if (prewarm)
         {
             Prewarm();
         }
-        ScheduleNext();
     }
 
     private void Update()
     {
-        if (Time.time < nextSpawnTime)
+        // Several spawns per frame are allowed so a long frame never leaves a hole in the traffic.
+        for (int i = 0; i < MaxSpawnsPerFrame; i++)
         {
-            return;
-        }
+            bool special = pendingSpecial != null;
+            if (!special && nextPrefab == null)
+            {
+                nextPrefab = PickPrefab();
+            }
 
-        Vehicle prefab = PickPrefab();
-        if (prefab == null || !HasRoomFor(prefab))
-        {
-            return;
-        }
+            Vehicle prefab = special ? pendingSpecial : nextPrefab;
+            if (prefab == null)
+            {
+                return;
+            }
 
-        lastSpawned = Spawn(prefab, 0f);
-        ScheduleNext();
+            float slack = FreeSpaceFor(prefab);
+            if (slack < 0f)
+            {
+                return;
+            }
+
+            // Place it exactly one gap behind the last vehicle, even if that is a little past the spawn point.
+            Vehicle spawned = Spawn(prefab, Mathf.Min(slack, MaxCatchUp));
+            if (special)
+            {
+                Action<Vehicle> callback = pendingCallback;
+                pendingSpecial = null;
+                pendingCallback = null;
+                callback?.Invoke(spawned);
+            }
+            else
+            {
+                nextPrefab = null;
+            }
+        }
     }
 
     private void Prewarm()
     {
-        // Place vehicles from the far end back toward the spawner, so the last one placed is the nearest.
-        float distance = travelDistance;
+        // Place vehicles from the far end back toward the spawner, each a random gap behind the one in front.
+        float frontOfNext = travelDistance;
         while (true)
         {
             Vehicle prefab = PickPrefab();
@@ -64,14 +120,14 @@ public class VehicleSpawner : MonoBehaviour
                 return;
             }
 
-            distance -= prefab.Length + minGap + speed * Random.Range(spawnIntervalRange.x, spawnIntervalRange.y);
-            if (distance < prefab.Length * 0.5f)
+            float centre = frontOfNext - prefab.Length * 0.5f;
+            if (centre < prefab.Length * 0.5f)
             {
                 return;
             }
 
-            lastSpawned = Spawn(prefab, distance);
-            distance -= prefab.Length * 0.5f;
+            Spawn(prefab, centre);
+            frontOfNext = centre - prefab.Length * 0.5f - nextGap;
         }
     }
 
@@ -80,18 +136,32 @@ public class VehicleSpawner : MonoBehaviour
         Vector3 position = transform.position + transform.forward * offset;
         Vehicle vehicle = Instantiate(prefab, position, transform.rotation, transform);
         vehicle.Launch(speed, travelDistance - offset);
+        lastSpawned = vehicle;
+        PickNextGap();
         return vehicle;
     }
 
-    private bool HasRoomFor(Vehicle prefab)
+    /// <summary>
+    /// How far past the spawn point <paramref name="prefab"/> could be placed while keeping the chosen gap
+    /// to the last vehicle. Negative means there is not enough room yet.
+    /// </summary>
+    private float FreeSpaceFor(Vehicle prefab)
     {
         if (lastSpawned == null)
         {
-            return true;
+            return 0f;
         }
 
-        float required = (lastSpawned.Length + prefab.Length) * 0.5f + minGap;
-        return Vector3.Distance(lastSpawned.transform.position, transform.position) >= required;
+        // Distance from the spawn point to the rear bumper of the last vehicle, along the lane.
+        float rearOfLast = Vector3.Dot(lastSpawned.LanePosition - transform.position, transform.forward)
+                           - lastSpawned.Length * 0.5f;
+        return rearOfLast - prefab.Length * 0.5f - nextGap;
+    }
+
+    private void PickNextGap()
+    {
+        Vector2 range = CurrentGapRange;
+        nextGap = Random.Range(range.x, range.y);
     }
 
     private Vehicle PickPrefab()
@@ -126,11 +196,6 @@ public class VehicleSpawner : MonoBehaviour
         }
 
         return null;
-    }
-
-    private void ScheduleNext()
-    {
-        nextSpawnTime = Time.time + Random.Range(spawnIntervalRange.x, spawnIntervalRange.y);
     }
 
     private void OnDrawGizmos()

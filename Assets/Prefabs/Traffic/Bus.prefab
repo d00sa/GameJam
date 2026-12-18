@@ -277,3 +277,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GameJam.Runtime::Vehicle
   length: 10
+  width: 2.6
+  lookAhead: 8
+  stopGap: 0.2
+  gapClosingRate: 3
+  acceleration: 6
+  deceleration: 30
+  laneChangeSpeed: 2.5
