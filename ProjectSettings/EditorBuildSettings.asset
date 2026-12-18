@@ -20,6 +20,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Stages/Stage03.unity
     guid: 1b846ec979559b6448e075ee4b871fa7
+  - enabled: 1
+    path: Assets/Scenes/Stages/Stage01_1_Bus.unity
+    guid: 41e8d78890c098041a77723ea8b34e8a
+  - enabled: 1
+    path: Assets/Scenes/Stages/Stage01_2_ConvenienceStore.unity
+    guid: 82d03c462e57d194cbd5f620ecca5305
+  - enabled: 1
+    path: Assets/Scenes/Stages/Stage01_3_Cafe.unity
+    guid: e5e0b4234f774084187d51d8fb9b2399
+  - enabled: 1
+    path: Assets/Scenes/Stages/Stage01_4_StationeryStore.unity
+    guid: 5e78482a17783134594a7f5dc12c032f
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
