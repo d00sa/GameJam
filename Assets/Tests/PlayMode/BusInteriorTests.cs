@@ -115,7 +115,23 @@ public class BusInteriorTests
         Assert.IsTrue(player.TryInteract());
         Assert.IsTrue(FirstPersonView.IsAnyOpen, "Switches to first person.");
         Assert.IsTrue(player.GetComponent<PlayerInputHandler>().IsMovementLocked);
+
+        // The bus art: front, right, back, left, turning all the way round.
+        FirstPersonRoom busRoom = FirstPersonView.Instance.CurrentRoom;
+        Assert.AreEqual(4, busRoom.ScreenCount);
+        string[] art = { "bus_2", "BUS_3", "BUS_1", "BUS_4" };
+        for (int i = 0; i < art.Length; i++)
+            Assert.AreEqual(art[i], busRoom.GetScreen(i).GetComponent<UnityEngine.UI.Image>().sprite.name, $"Screen {i}");
+        Assert.AreEqual(0, FirstPersonView.Instance.CurrentScreen, "Starts facing the front.");
+        Assert.IsTrue(busRoom.GetScreen(0).gameObject.activeInHierarchy);
         FirstPersonView.Instance.Close();
+
+        // The floor where F switches to first person is painted a different colour.
+        var zone = GameObject.Find("FirstPersonZone");
+        Assert.IsNotNull(zone, "First-person zone is marked on the floor.");
+        Bounds zoneBounds = zone.GetComponentInChildren<Renderer>().bounds;
+        Assert.IsTrue(zoneBounds.min.z < spot.transform.position.z - 0.8f && zoneBounds.max.z > spot.transform.position.z + 0.8f,
+            "The zone covers where the spot can be used.");
         Assert.IsFalse(player.GetComponent<PlayerInputHandler>().IsMovementLocked);
     }
 
