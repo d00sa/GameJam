@@ -636,8 +636,11 @@ public sealed class RouletteScreen : MonoBehaviour
         if (weapon != null)
         {
             ShowWeapon(Look.heldWeapon != null);
+            weapon.rectTransform.anchoredPosition = RightFist;
             weapon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, RestAngle);
             weapon.rectTransform.localScale = Vector3.one;
+            // With an aiming picture the gun only shows while someone shoots; between shots just the fists.
+            weapon.enabled = Look.aimingWeapon == null;
         }
     }
 
@@ -683,6 +686,8 @@ public sealed class RouletteScreen : MonoBehaviour
         float handsTilt = mine && !atMe ? 6f : 0f;
         if (mine && atMe)
             ShowWeapon(false); // turn it around: now you see it from the side
+        if (weapon != null)
+            weapon.enabled = mine;
         float startAngle = RestAngle;
         float gunAngle = mine ? (atMe ? 160f : (showingHeld ? 0f : -24f)) : RestAngle;
         float gunScale = mine && atMe ? 1.35f : 1f;
@@ -706,6 +711,7 @@ public sealed class RouletteScreen : MonoBehaviour
     {
         aiming = true;
         showingHeld = false;
+        weapon.enabled = true;
         if (arms != null) arms.enabled = false;
         var rt = weapon.rectTransform;
         var sprite = Look.aimingWeapon;
