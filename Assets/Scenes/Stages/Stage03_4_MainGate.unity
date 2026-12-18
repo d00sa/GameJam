@@ -4839,7 +4839,7 @@ MonoBehaviour:
   speedRatio: 0.9
   routeInterval: 0.1
   professorRadius: 0.24
-  professorDelay: 2
+  professorDelay: 1
   onCaught:
     m_PersistentCalls:
       m_Calls: []
@@ -7839,7 +7839,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\uC5B8\uB355\uC744 \uB0B4\uB824\uAC00 \uC624\uB978\uCABD\uC73C\uB85C \uB3C4\uB9DD\uCE58\uC2DC\uC624!"
+  m_Text: "\uC5B8\uB355\uC744 \uB0B4\uB824\uAC00 \uD6A1\uB2E8\uBCF4\uB3C4\uB85C \uB3C4\uB9DD\uCE58\uC2DC\uC624!"
 --- !u!222 &1494837516
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8964,7 +8964,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3, y: 2, z: 5.6}
+  m_Size: {x: 7.5, y: 2, z: 2.4}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!4 &1669950464
 Transform:
@@ -8975,7 +8975,7 @@ Transform:
   m_GameObject: {fileID: 1669950462}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 32.5, y: 1, z: 1.25}
+  m_LocalPosition: {x: -12.55, y: 1, z: -0.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9735,7 +9735,7 @@ Transform:
   m_GameObject: {fileID: 1758704363}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 38, y: 1, z: 1.25}
+  m_LocalPosition: {x: -12.55, y: 1, z: -7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
