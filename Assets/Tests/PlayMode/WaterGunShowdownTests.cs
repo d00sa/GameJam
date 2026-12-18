@@ -42,15 +42,19 @@ public class WaterGunShowdownTests
         Assert.AreEqual(18, data.questions.Length);
         var ui = Object.FindAnyObjectByType<ConsultationUI>();
         var keyboard = InputSystem.AddDevice<Keyboard>();
+        var previousBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
         var seen = new System.Collections.Generic.HashSet<int>();
         int previous = -1;
         try
         {
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            keyboard.MakeCurrent();
             for (int i = 0; i < 40; i++)
             {
                 yield return AdvanceToChoices(ui, keyboard);
                 var first = GameObject.Find("Answer1");
-                Assert.IsNotNull(first, $"Expected question {i + 1}");
+                Assert.IsNotNull(first, $"Expected question {i + 1}, blocked={GameSession.GameplayBlocked}, keyboard={Keyboard.current == keyboard}");
                 string label = first.GetComponentInChildren<UnityEngine.UI.Text>().text;
                 int index = System.Array.FindIndex(data.questions, q => q.answers[0].label == label);
                 Assert.GreaterOrEqual(index, 0);
@@ -75,6 +79,7 @@ public class WaterGunShowdownTests
         }
         finally
         {
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousBehavior;
             InputSystem.RemoveDevice(keyboard);
         }
     }
