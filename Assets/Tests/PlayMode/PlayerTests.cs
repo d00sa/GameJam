@@ -98,7 +98,7 @@ public class PlayerTests
     {
         yield return SceneManager.LoadSceneAsync(stage);
 
-        var players = Object.FindObjectsByType<PlayerInputHandler>(FindObjectsSortMode.None);
+        var players = Object.FindObjectsByType<PlayerInputHandler>();
         Assert.AreEqual(1, players.Length, $"{stage} should contain exactly one player.");
         Assert.IsNotNull(players[0].GetComponent<PlayerMovement>());
         Assert.IsNotNull(players[0].GetComponent<PlayerInteractor>());
