@@ -261,7 +261,7 @@ public sealed class GameSession : MonoBehaviour
     private void ShowResult(bool lost)
     {
         resultShown = true;
-        GameAudio.Jingle(run.IsFinished ? "Clear" : "GameOver");
+        GameAudio.Jingle(lost ? "GameOver" : "Clear");
         timeScaleBeforeResult = Time.timeScale;
         Time.timeScale = 0f;
         ReleaseCursor();

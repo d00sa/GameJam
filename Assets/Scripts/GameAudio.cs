@@ -65,6 +65,7 @@ public sealed class GameAudio : MonoBehaviour
         switch (scene)
         {
             case "Title": return "Title";
+            case "Ending": return "Title";
             case "Stage01_5_KookminUniversity": return "Campus";
             case "Stage02_1_LunchQueue": return "Battle";
             case "Stage03": return "Office";
@@ -164,7 +165,7 @@ public sealed class GameAudio : MonoBehaviour
         if (mode != LoadSceneMode.Single)
             return;
         string music = MusicFor(scene.name);
-        if (music != null || scene.name == "Title")
+        if (music != null || scene.name == "Title" || scene.name == "GameOver") // game over: silence under its jingle
             sceneMusic = music;
         Listen(DialogueSystem.Existing);
         consultation = FindAnyObjectByType<ConsultationUI>();
