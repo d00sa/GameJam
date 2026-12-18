@@ -1,6 +1,8 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -31,6 +33,69 @@ public class WaterGunShowdownTests
         SceneManager.SetActiveScene(empty);
         yield return SceneManager.UnloadSceneAsync("Stage03");
     }
+
+#if UNITY_EDITOR
+    [UnityTest]
+    public IEnumerator NeutralAnswersCycleUntilFullAffectionStartsTheShowdown()
+    {
+        var data = UnityEditor.AssetDatabase.LoadAssetAtPath<ConsultationData>("Assets/Stage03/Consultation.asset");
+        Assert.AreEqual(18, data.questions.Length);
+        var ui = Object.FindAnyObjectByType<ConsultationUI>();
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var previousBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+        var seen = new System.Collections.Generic.HashSet<int>();
+        int previous = -1;
+        try
+        {
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            keyboard.MakeCurrent();
+            for (int i = 0; i < 40; i++)
+            {
+                yield return AdvanceToChoices(ui, keyboard);
+                var first = GameObject.Find("Answer1");
+                Assert.IsNotNull(first, $"Expected question {i + 1}, blocked={GameSession.GameplayBlocked}, keyboard={Keyboard.current == keyboard}");
+                string label = first.GetComponentInChildren<UnityEngine.UI.Text>().text;
+                int index = System.Array.FindIndex(data.questions, q => q.answers[0].label == label);
+                Assert.GreaterOrEqual(index, 0);
+                if (i < 18)
+                    Assert.AreEqual(i, index);
+                if (i % 18 == 0)
+                    seen.Clear();
+                Assert.AreNotEqual(previous, index);
+                Assert.IsTrue(seen.Add(index));
+                previous = index;
+
+                int points = i < 36 ? 0 : 20;
+                int answer = System.Array.FindIndex(data.questions[index].answers, a => a.points == points);
+                GameObject.Find($"Answer{answer + 1}").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                if (points == 0)
+                    Assert.AreEqual(20, consultation.Affection);
+                yield return null;
+            }
+            yield return AdvanceToChoices(ui, keyboard);
+            Assert.AreEqual(100, consultation.Affection);
+            Assert.IsTrue(consultation.InShowdown);
+        }
+        finally
+        {
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousBehavior;
+            InputSystem.RemoveDevice(keyboard);
+        }
+    }
+
+    private IEnumerator AdvanceToChoices(ConsultationUI ui, Keyboard keyboard)
+    {
+        for (int i = 0; i < 15 && !consultation.InShowdown && GameObject.Find("Answer1") == null; i++)
+        {
+            ui.CompleteTyping();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+        }
+    }
+#endif
 
     private IEnumerator StartShowdown()
     {

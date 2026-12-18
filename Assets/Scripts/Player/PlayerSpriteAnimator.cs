@@ -8,7 +8,7 @@ public sealed class PlayerSpriteAnimator : MonoBehaviour
     [SerializeField] private PlayerMovement movement;
 
     private Animator animator;
-    private Facing facing;
+    [SerializeField] private Facing facing;
     private bool walking;
 
     private void Awake()
