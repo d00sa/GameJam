@@ -229,6 +229,7 @@ public sealed class LunchCombatEnemy : MonoBehaviour
             yield return new WaitForSeconds(.11f);
 
         SetPose(fallen, .41f);
+        GameAudio.Play("KnockDown");
         defeated?.Invoke();
         yield return new WaitForSeconds(FallenDuration);
         Destroy(gameObject);

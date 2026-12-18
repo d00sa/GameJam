@@ -166,7 +166,8 @@ public sealed class LunchCombatPlayer : MonoBehaviour
             finishUntil = Time.time + FinisherLength;
             poseUntil = finishUntil;
             attackReady = finishUntil + .12f;
-            effects.PlayOneShot(finisherPop, .4f);
+            effects.PlayOneShot(finisherPop, .9f);
+            GameAudio.Play("Punch");
             ShowImpact(1.35f);
             prompt.text = string.Empty;
             return;
@@ -239,7 +240,8 @@ public sealed class LunchCombatPlayer : MonoBehaviour
                 && hit.collider.TryGetComponent(out target)))
         {
             target.TakeHit(Random.Range(5, 11), target.transform.position - AimPoint);
-            effects.PlayOneShot(hitSound, .52f);
+            effects.PlayOneShot(hitSound, 1f);
+            GameAudio.Play("Punch", 0.8f, Random.Range(0.92f, 1.08f));
             ShowImpact(1f);
         }
     }
@@ -262,6 +264,7 @@ public sealed class LunchCombatPlayer : MonoBehaviour
         health.TakeDamage(damage);
         if (health.Current < healthBeforeHit)
         {
+            GameAudio.Play("Hurt");
             damageFlashUntil = Time.time + DamageFlashDuration;
             Shake(.82f);
         }

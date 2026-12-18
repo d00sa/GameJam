@@ -224,4 +224,25 @@ public class ProfessorBattleTests
         yield return WaitFor(battle, ProfessorBattle.Phase.Commands);
         Assert.IsTrue(battle.Log.Skip(before).Any(l => l.StartsWith("나: \"")), "You make an excuse.");
     }
+
+    [UnityTest]
+    public IEnumerator TheEmergencyHammerMakesTheProfessorRun()
+    {
+        var hammer = ScriptableObject.CreateInstance<ItemData>();
+        hammer.Configure("비상 망치");
+        Inventory.Instance.Add(hammer);
+        ProfessorBattle.Result? result = null;
+        ProfessorBattle.Instant = true;
+        ProfessorBattle battle = ProfessorBattle.Begin(r => result = r, 3);
+        yield return WaitFor(battle, ProfessorBattle.Phase.Commands);
+        battle.Choose(ProfessorBattle.Command.Bag);
+        yield return WaitFor(battle, ProfessorBattle.Phase.Bag);
+        battle.ChooseItem(Inventory.Instance.Items.ToList().IndexOf(hammer));
+        for (int i = 0; i < 120 && result == null; i++)
+            yield return null;
+        Assert.AreEqual(ProfessorBattle.Result.Won, result, "The professor runs off: you win.");
+        Assert.IsTrue(battle == null || battle.ProfessorFled);
+        Inventory.Instance.Remove(hammer);
+        Object.Destroy(hammer);
+    }
 }
