@@ -16,6 +16,8 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 moveInput;
 
     public float MoveSpeed => moveSpeed;
+    public Vector2 MoveInput => moveInput;
+    public bool HasMoveInput => moveInput.sqrMagnitude > MinInputSqrMagnitude;
 
     private void Awake()
     {
@@ -36,7 +38,7 @@ public class PlayerMovement : MonoBehaviour
         velocity.y = body.linearVelocity.y;
         body.linearVelocity = velocity;
 
-        if (direction.sqrMagnitude > MinInputSqrMagnitude)
+        if (HasMoveInput)
         {
             Quaternion target = Quaternion.LookRotation(direction, Vector3.up);
             body.MoveRotation(Quaternion.RotateTowards(

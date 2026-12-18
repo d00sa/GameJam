@@ -104,6 +104,30 @@ public class PlayerTests
         Assert.IsNotNull(players[0].GetComponent<PlayerInteractor>());
     }
 
+    [UnityTest]
+    public IEnumerator PlayerWalksAndKeepsLastFacingWhenStopped()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage01");
+        var player = Object.FindFirstObjectByType<PlayerMovement>();
+        player.GetComponent<PlayerInputHandler>().enabled = false;
+        var renderer = player.GetComponentInChildren<SpriteRenderer>();
+        var directions = new[] { Vector2.up, Vector2.right, Vector2.down, Vector2.left };
+        var names = new[] { "Back", "Right", "Front", "Left" };
+
+        for (int i = 0; i < directions.Length; i++)
+        {
+            player.SetMoveInput(directions[i]);
+            yield return new WaitForSeconds(0.2f);
+            StringAssert.StartsWith(names[i] + "_Ani_", renderer.sprite.name);
+            Assert.Greater(Vector3.Dot(renderer.transform.up, Vector3.forward), 0.99f);
+
+            player.SetMoveInput(Vector2.zero);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(names[i], renderer.sprite.name);
+        }
+    }
+
     [Test]
     public void InteractIsBoundToFKey()
     {
