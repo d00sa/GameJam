@@ -21,6 +21,13 @@ public sealed class RouletteLook
     public Vector2 heldNozzle = new Vector2(0.49f, 0.62f);  // where the water comes out
     public float heldScale = 6.2f;                         // screen pixels per sprite pixel
     public Color hitColor = new Color32(70, 160, 255, 255);
+    public Sprite aimingWeapon;   // optional: hand + weapon from behind, raised at the opponent (replaces the arms)
+    public float aimingHeight = 640f;
+    public Vector2 aimingNozzle = new Vector2(0.48f, 0.98f);
+    public Sprite opponentWeapon; // optional: the weapon pointed at you, held in front of the opponent on their turn
+    public Vector2 opponentWeaponPosition = new Vector2(70f, -30f);
+    public float opponentWeaponHeight = 330f;
+    public Vector2 opponentWeaponNozzle = new Vector2(0.5f, 0.5f);
 }
 
 /// <summary>
@@ -443,6 +450,12 @@ public sealed class RouletteScreen : MonoBehaviour
                 arms.rectTransform.sizeDelta = new Vector2(825f, 765f);
                 arms.rectTransform.anchoredPosition = new Vector2(0f, ArmsBottom);
             }
+            if (Look.opponentWeapon != null)
+            {
+                theirWeapon = NewImage("Opponent Weapon", root, Color.white);
+                theirWeapon.preserveAspect = true;
+                theirWeapon.gameObject.SetActive(false);
+            }
             RestWeapon();
 
             var shade = new Color(0f, 0f, 0f, 0.55f);
@@ -581,7 +594,13 @@ public sealed class RouletteScreen : MonoBehaviour
     private Vector2 Nozzle(RouletteGame.Side shooter)
     {
         if (shooter == RouletteGame.Side.Opponent)
+        {
+            if (theirWeapon != null && theirWeapon.gameObject.activeSelf)
+                return PointIn(theirWeapon.rectTransform, theirNozzle);
             return Look != null ? Look.opponentPosition + new Vector2(-60f, -Look.opponentSize.y * 0.1f) : new Vector2(0f, 300f);
+        }
+        if (aiming)
+            return PointIn(weapon.rectTransform, Look.aimingNozzle);
         if (weapon == null)
             return new Vector2(0f, -300f);
         var corners = new Vector3[4];
@@ -592,8 +611,23 @@ public sealed class RouletteScreen : MonoBehaviour
         return root.InverseTransformPoint(world);
     }
 
+    private Image theirWeapon;
+    private Vector2 theirNozzle;
+    private bool aiming;
+
+    private Vector2 PointIn(RectTransform rt, Vector2 at)
+    {
+        var c = new Vector3[4];
+        rt.GetWorldCorners(c);
+        Vector3 world = Vector3.Lerp(Vector3.Lerp(c[0], c[3], at.x), Vector3.Lerp(c[1], c[2], at.x), at.y);
+        return root.InverseTransformPoint(world);
+    }
+
     private void RestWeapon()
     {
+        aiming = false;
+        if (arms != null) arms.enabled = true;
+        if (theirWeapon != null) theirWeapon.gameObject.SetActive(false);
         if (hands != null)
         {
             hands.anchoredPosition = Vector2.zero;
@@ -638,6 +672,13 @@ public sealed class RouletteScreen : MonoBehaviour
         if (hands == null || Instant) yield break;
         bool mine = shooter == RouletteGame.Side.Player;
         bool atMe = target == RouletteGame.Side.Player;
+        if (mine && !atMe && Look.aimingWeapon != null && weapon != null)
+        {
+            yield return RaiseAimingWeapon();
+            yield break;
+        }
+        if (!mine)
+            StartCoroutine(OpponentRaisesWeapon(atMe));
         Vector2 to = !mine ? new Vector2(0f, -420f) : atMe ? new Vector2(-40f, 60f) : new Vector2(-60f, 70f);
         float handsTilt = mine && !atMe ? 6f : 0f;
         if (mine && atMe)
@@ -658,6 +699,57 @@ public sealed class RouletteScreen : MonoBehaviour
             }
             yield return null;
         }
+    }
+
+    // Your hand comes up from the bottom of the screen pointing the gun at the opponent.
+    private IEnumerator RaiseAimingWeapon()
+    {
+        aiming = true;
+        showingHeld = false;
+        if (arms != null) arms.enabled = false;
+        var rt = weapon.rectTransform;
+        var sprite = Look.aimingWeapon;
+        weapon.sprite = sprite;
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(sprite.rect.width / sprite.rect.height * Look.aimingHeight, Look.aimingHeight);
+        rt.localRotation = Quaternion.identity;
+        rt.localScale = Vector3.one;
+        hands.anchoredPosition = Vector2.zero;
+        hands.localRotation = Quaternion.identity;
+        Vector2 down = new Vector2(150f, -540f - Look.aimingHeight), up = new Vector2(90f, -560f);
+        for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+        {
+            rt.anchoredPosition = Vector2.Lerp(down, up, Mathf.SmoothStep(0f, 1f, t / 0.35f));
+            yield return null;
+        }
+        rt.anchoredPosition = up;
+    }
+
+    // On the opponent's turn the gun appears in front of them: pointed at you, or turned on themselves.
+    private IEnumerator OpponentRaisesWeapon(bool atYou)
+    {
+        if (theirWeapon == null) yield break;
+        var rt = theirWeapon.rectTransform;
+        Sprite sprite = atYou || Look.weapon == null ? Look.opponentWeapon : Look.weapon;
+        theirWeapon.sprite = sprite;
+        float height = atYou ? Look.opponentWeaponHeight : Look.opponentWeaponHeight * 0.6f;
+        rt.sizeDelta = new Vector2(sprite.rect.width / sprite.rect.height * height, height);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        theirNozzle = atYou || sprite == Look.opponentWeapon ? Look.opponentWeaponNozzle : new Vector2(0f, 0.5f);
+        Vector2 at = Look.opponentPosition + (atYou ? Look.opponentWeaponPosition
+            : new Vector2(Look.opponentSize.x * 0.28f, Look.opponentSize.y * 0.18f));
+        rt.localRotation = Quaternion.Euler(0f, 0f, atYou ? 0f : -150f);
+        theirWeapon.transform.SetSiblingIndex(opponentImage != null ? opponentImage.transform.GetSiblingIndex() + 1 : 0);
+        theirWeapon.gameObject.SetActive(true);
+        for (float t = 0f; t < 0.3f; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / 0.3f);
+            rt.anchoredPosition = at + Vector2.down * (1f - k) * 120f;
+            rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, k);
+            yield return null;
+        }
+        rt.anchoredPosition = at;
+        rt.localScale = Vector3.one;
     }
 
     // Water (or a dry puff) flying from the nozzle to the target's face.

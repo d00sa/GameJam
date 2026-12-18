@@ -765,6 +765,8 @@ MonoBehaviour:
   waterGun: {fileID: 2081512604}
   arms: {fileID: 1649301425, guid: aa10818a3435e12458b011ba0c4d3fbe, type: 3}
   heldGun: {fileID: 21300000, guid: 484a3053e4f6413c843dc42d1399b549, type: 3}
+  aimGun: {fileID: 21300000, guid: 40e2f89a6807437c97dae2ae21ed0377, type: 3}
+  frontGun: {fileID: 21300000, guid: 4b24c645dc5d49718e08d878aabc1303, type: 3}
   approachSeconds: 7
   affectionPerHit: 30
   speaker: "\uAD50\uC218\uB2D8"
@@ -783,7 +785,7 @@ MonoBehaviour:
     liveName: "\uBB3C"
     blankName: "\uD5DB\uBC29"
     lifeName: "\uC815\uC2E0\uB825"
-    playerLives: 3
+    playerLives: 5
     opponentLives: 4
     minRounds: 2
     maxRounds: 6
