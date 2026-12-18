@@ -1,0 +1,129 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+public class BusInteriorTests
+{
+    private const string TrafficLine = "차가 막혀서 버스가 느리네";
+
+    [UnityTearDown]
+    public IEnumerator LeaveAnEmptyScene()
+    {
+        FirstPersonView view = FirstPersonView.Instance;
+        if (view != null)
+            view.Close();
+
+        Scene active = SceneManager.GetActiveScene();
+        Scene empty = SceneManager.CreateScene("AfterBusTests" + Time.frameCount);
+        SceneManager.SetActiveScene(empty);
+        if (active.IsValid() && active.isLoaded)
+            yield return SceneManager.UnloadSceneAsync(active);
+    }
+
+    [UnityTest]
+    public IEnumerator GettingOnTheStoppedBusLoadsTheBusInterior()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage01");
+        var schedule = Object.FindFirstObjectByType<BusStopSchedule>();
+        var player = Object.FindFirstObjectByType<PlayerInteractor>();
+
+        float deadline = Time.realtimeSinceStartup + 60f;
+        while ((schedule.CurrentBus == null || !schedule.CurrentBus.GetComponent<BoardableBus>().CanBoard)
+               && Time.realtimeSinceStartup < deadline)
+        {
+            // Can't get on a bus that is still driving.
+            if (schedule.CurrentBus != null)
+            {
+                var driving = schedule.CurrentBus.GetComponent<BoardableBus>();
+                Assert.IsNotNull(driving, "The player's bus can be boarded.");
+                if (!driving.CanBoard)
+                {
+                    driving.Interact(player);
+                    Assert.AreEqual("Stage01", SceneManager.GetActiveScene().name);
+                }
+            }
+            yield return null;
+        }
+
+        var bus = schedule.CurrentBus.GetComponent<BoardableBus>();
+        Assert.IsTrue(bus.CanBoard, "The bus pulled into the stop.");
+        bus.Interact(player);
+
+        deadline = Time.realtimeSinceStartup + 10f;
+        while (SceneManager.GetActiveScene().name != "Stage01_1_Bus" && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.AreEqual("Stage01_1_Bus", SceneManager.GetActiveScene().name);
+        Assert.IsNotNull(Object.FindFirstObjectByType<PlayerMovement>(), "The player is inside the bus.");
+    }
+
+    [UnityTest]
+    public IEnumerator BusHasPassengersWithRandomLinesAndAFirstPersonSpotInTheMiddle()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage01_1_Bus");
+        yield return null;
+
+        var player = Object.FindFirstObjectByType<PlayerInteractor>();
+        Assert.IsNotNull(player);
+        var passengers = Object.FindObjectsByType<Npc>();
+        Assert.GreaterOrEqual(passengers.Length, 4, "Several passengers.");
+        foreach (Npc npc in passengers)
+        {
+            Assert.IsTrue(npc.RandomOrder, npc.name);
+            var lines = Enumerable.Range(0, npc.ConversationCount).SelectMany(npc.GetConversation).ToArray();
+            CollectionAssert.Contains(lines, TrafficLine, npc.name);
+            Assert.Greater(lines.Length, 1, $"{npc.name} has other lines too.");
+        }
+
+        // Talking: random lines, the traffic line among them but not every time.
+        Npc first = passengers[0];
+        var seen = new System.Collections.Generic.HashSet<string>();
+        DialogueSystem dialogue = DialogueSystem.Instance;
+        for (int i = 0; i < 40; i++)
+        {
+            first.Interact(player);
+            Assert.IsTrue(dialogue.IsOpen);
+            Assert.AreSame(first, dialogue.CurrentFace);
+            seen.Add(dialogue.CurrentLine);
+            first.Interact(player); // F again closes the one-line talk
+            Assert.IsFalse(dialogue.IsOpen);
+        }
+        CollectionAssert.Contains(seen, TrafficLine, "The traffic line shows up sometimes.");
+        Assert.Greater(seen.Count, 1, "Other lines show up too.");
+
+        // The first-person spot sits in the middle of the bus.
+        var spot = Object.FindFirstObjectByType<FirstPersonSpot>();
+        Assert.IsNotNull(spot);
+        float busMiddleZ = GameObject.Find("Interior").transform.position.z;
+        Assert.AreEqual(busMiddleZ, spot.transform.position.z, 1.5f, "Spot is around the middle of the bus.");
+        Assert.AreEqual(0f, spot.transform.position.x, 0.5f, "Spot is in the aisle.");
+
+        // Walk the player onto it and press F.
+        player.GetComponent<Rigidbody>().position = new Vector3(spot.transform.position.x, 1f, spot.transform.position.z - 0.8f);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Assert.AreSame(spot, player.FindClosestInteractable() as FirstPersonSpot, "From the aisle, the spot is what F uses.");
+        Assert.IsTrue(player.TryInteract());
+        Assert.IsTrue(FirstPersonView.IsAnyOpen, "Switches to first person.");
+        Assert.IsTrue(player.GetComponent<PlayerInputHandler>().IsMovementLocked);
+        FirstPersonView.Instance.Close();
+        Assert.IsFalse(player.GetComponent<PlayerInputHandler>().IsMovementLocked);
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerCanReachAPassengerFromTheAisle()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage01_1_Bus");
+        var player = Object.FindFirstObjectByType<PlayerInteractor>();
+        var npc = Object.FindObjectsByType<Npc>().OrderBy(n => n.transform.position.z).First();
+
+        player.GetComponent<Rigidbody>().position = new Vector3(0f, 1f, npc.transform.position.z);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Assert.AreSame(npc, player.FindClosestInteractable() as Npc, "Standing in the aisle next to them.");
+        Assert.IsTrue(player.TryInteract());
+        Assert.AreSame(npc, DialogueSystem.Instance.CurrentNpc);
+    }
+}

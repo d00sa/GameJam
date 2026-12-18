@@ -193,6 +193,7 @@ GameObject:
   - component: {fileID: 27031949607966853}
   - component: {fileID: 871984190225806579}
   - component: {fileID: 7565325254418152739}
+  - component: {fileID: 3274892181108304164}
   m_Layer: 0
   m_Name: PlayerBus
   m_TagString: Untagged
@@ -301,3 +302,16 @@ MonoBehaviour:
   acceleration: 6
   deceleration: 30
   laneChangeSpeed: 2.5
+--- !u!114 &3274892181108304164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6804269538648057067}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2754347df50f824d85a98d482c54a97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameJam.Runtime::BoardableBus
+  interiorScenePath: Assets/Scenes/Stages/Stage01_1_Bus.unity
