@@ -1937,7 +1937,7 @@ MonoBehaviour:
   fallenPose: {fileID: 875982888, guid: 0309cbbf8f32e6643822724eefc719b5, type: 3}
   projectile: {fileID: 1734591554, guid: 6ee4e82aaef232844979bda095dc5147, type: 3}
   outlineMaterial: {fileID: 6980665883603919939, guid: 1d492621930f2c14293dd6321185a08c, type: 2}
-  nextScene: Stage03
+  nextScene: Stage02_Cafeteria
 --- !u!65 &304461113
 BoxCollider:
   m_ObjectHideFlags: 0

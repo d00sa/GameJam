@@ -29,11 +29,36 @@ public class FoodFanfareTests
     }
 
     [UnityTest]
-    public IEnumerator BeatingTheProfessorLeadsToTheCafeteria()
+    public IEnumerator BeatingTheProfessorLeadsToTheSecondQueue()
     {
         yield return SceneManager.LoadSceneAsync("Stage02_Hallway");
-        Assert.AreEqual("Stage02_Cafeteria", Object.FindAnyObjectByType<LunchQueue>().SceneAfterWin);
-        Assert.IsTrue(Application.CanStreamedLevelBeLoaded("Stage02_Cafeteria"), "In the build list.");
+        Assert.AreEqual("Stage02_SecondQueue", Object.FindAnyObjectByType<LunchQueue>().SceneAfterWin);
+        Assert.IsTrue(Application.CanStreamedLevelBeLoaded("Stage02_SecondQueue"), "In the build list.");
+    }
+
+    [UnityTest]
+    public IEnumerator ClearingTheFirstPersonQueueOpensTheCafeteria()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage02_1_LunchQueue");
+        yield return null;
+        var player = Object.FindAnyObjectByType<LunchCombatPlayer>();
+        var encounter = Object.FindAnyObjectByType<LunchCombatEncounter>();
+        var enemies = Object.FindObjectsByType<LunchCombatEnemy>();
+        Assert.IsNotEmpty(enemies);
+        foreach (var enemy in enemies)
+            enemy.TakeHit(int.MaxValue, Vector3.forward);
+
+        var controller = player.GetComponent<CharacterController>();
+        var exit = encounter.GetComponent<BoxCollider>();
+        player.transform.position = exit.bounds.center - controller.center;
+        Physics.SyncTransforms();
+
+        float deadline = Time.realtimeSinceStartup + 5f;
+        while (SceneManager.GetActiveScene().name != "Stage02_Cafeteria" && Time.realtimeSinceStartup < deadline)
+            yield return null;
+
+        Assert.AreEqual("Stage02_Cafeteria", SceneManager.GetActiveScene().name);
+        Assert.IsNotNull(Object.FindAnyObjectByType<FoodReward>());
     }
 
     [UnityTest]

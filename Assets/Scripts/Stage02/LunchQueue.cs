@@ -17,6 +17,7 @@ public sealed class LunchQueue : MonoBehaviour
     [SerializeField] private GameObject cutInHint;
     [Tooltip("How long one swap with the student in front takes.")]
     [SerializeField, Min(0f)] private float swapDuration = 0.15f;
+    [Tooltip("Optional build scene path to load when the player cuts past the first student.")]
     [SerializeField] private string firstPersonScene;
     [Tooltip("Trying to cut past the first student starts a battle with the professor.")]
     [SerializeField] private bool battleAtFront = true;
@@ -52,7 +53,6 @@ public sealed class LunchQueue : MonoBehaviour
     private int playerSlot;
     private Coroutine swapping;
     private BoxCollider gate;
-    private bool loadingFirstPerson;
 
     /// <summary>The player is standing in the line.</summary>
     public bool IsPlayerQueued => queuedPlayer != null;
@@ -70,7 +70,6 @@ public sealed class LunchQueue : MonoBehaviour
     public bool IsAtFront => queuedPlayer != null && playerSlot == activeCount;
     public bool IsInBattle { get; private set; }
     public bool BattleAtFront { get => battleAtFront; set => battleAtFront = value; }
-    public string FirstPersonScene { get => firstPersonScene; set => firstPersonScene = value; }
     public string SceneAfterWin { get => sceneAfterWin; set => sceneAfterWin = value; }
     public float SceneLoadDelay { get => sceneLoadDelay; set => sceneLoadDelay = Mathf.Max(0f, value); }
 
@@ -117,28 +116,6 @@ public sealed class LunchQueue : MonoBehaviour
         if (blockPastTheFront)
             BuildGate();
         RefreshCutInHint();
-    }
-
-    public bool TryEnterFirstPerson(PlayerInteractor interactor)
-    {
-        if (!isActiveAndEnabled || interactor == null || IsLoadingNextScene || IsInBattle ||
-            string.IsNullOrEmpty(firstPersonScene))
-            return false;
-        if (loadingFirstPerson)
-            return true;
-
-        int sceneIndex = SceneUtility.GetBuildIndexByScenePath(firstPersonScene);
-        if (sceneIndex < 0)
-        {
-            Debug.LogError($"Lunch queue scene '{firstPersonScene}' is missing from the build list.", this);
-            return false;
-        }
-
-        loadingFirstPerson = true;
-        leaveQueue.Disable();
-        cutIn.Disable();
-        SceneManager.LoadSceneAsync(sceneIndex);
-        return true;
     }
 
     // A tall invisible wall across the hallway a little past the first student.
@@ -193,8 +170,8 @@ public sealed class LunchQueue : MonoBehaviour
 
         int slot = Mathf.Min(studentIndex + 1, activeCount - 1);
         JoinAt(player, slot);
-        if (studentIndex == activeCount - 1)
-            CutIn(); // the professor battle
+        if (studentIndex == activeCount - 1 && string.IsNullOrWhiteSpace(firstPersonScene))
+            CutIn(); // Trigger the first queue's existing professor encounter immediately.
     }
 
     // Put the player in the line at spot <slot>: everyone they're now ahead of moves back one spot.
@@ -230,7 +207,7 @@ public sealed class LunchQueue : MonoBehaviour
     /// </summary>
     public bool CutIn()
     {
-        if (queuedPlayer == null || swapping != null || IsInBattle || playerSlot >= activeCount)
+        if (queuedPlayer == null || swapping != null || IsInBattle || IsLoadingNextScene || playerSlot >= activeCount)
             return false;
 
         // A conversation with the student in front ends when you push past them.
@@ -240,7 +217,11 @@ public sealed class LunchQueue : MonoBehaviour
 
         if (playerSlot == activeCount - 1)
         {
-            if (battleAtFront)
+            if (!string.IsNullOrWhiteSpace(firstPersonScene))
+            {
+                ReachFront(firstPersonScene);
+            }
+            else if (battleAtFront)
             {
                 IsInBattle = true;
                 ProfessorBattle.Begin(OnBattleFinished);
@@ -283,17 +264,7 @@ public sealed class LunchQueue : MonoBehaviour
         switch (result)
         {
             case ProfessorBattle.Result.Won:
-                // The first student steps back one spot; the player takes the very front.
-                Transform first = students.GetChild(activeCount - 1);
-                first.position = slots[activeCount - 1];
-                playerSlot = activeCount;
-                queuedPlayer.LockAt(slots[activeCount]);
-                RefreshCutInHint();
-                if (gate != null)
-                    gate.enabled = false; // the way to the cafeteria is open now
-                onReachedFront.Invoke();
-                if (!string.IsNullOrWhiteSpace(sceneAfterWin))
-                    StartCoroutine(GoToNextScene(sceneAfterWin.Trim()));
+                ReachFront(sceneAfterWin);
                 break;
 
             case ProfessorBattle.Result.Lost:
@@ -306,6 +277,20 @@ public sealed class LunchQueue : MonoBehaviour
                 RefreshCutInHint();
                 break;
         }
+    }
+
+    private void ReachFront(string nextScene)
+    {
+        // The first student steps back one spot; the player takes the very front.
+        students.GetChild(activeCount - 1).position = slots[activeCount - 1];
+        playerSlot = activeCount;
+        queuedPlayer.LockAt(slots[activeCount]);
+        RefreshCutInHint();
+        if (gate != null)
+            gate.enabled = false;
+        onReachedFront.Invoke();
+        if (!string.IsNullOrWhiteSpace(nextScene))
+            StartCoroutine(GoToNextScene(nextScene.Trim()));
     }
 
     private IEnumerator GoToNextScene(string scene)

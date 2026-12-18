@@ -11,7 +11,7 @@ public sealed class LunchCombatEncounter : MonoBehaviour
     [SerializeField] private Sprite fallenPose;
     [SerializeField] private Sprite projectile;
     [SerializeField] private Material outlineMaterial;
-    [SerializeField] private string nextScene = "Stage03";
+    [SerializeField] private string nextScene = "Stage02_Cafeteria";
 
     private int remaining;
     private bool loading;
