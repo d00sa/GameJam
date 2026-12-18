@@ -6,7 +6,7 @@ using UnityEngine.TestTools;
 
 public class GameAudioTests
 {
-    private static readonly string[] Music = { "Title", "Town", "Campus", "Cafeteria", "Battle", "Office", "Chase", "Roulette", "ProfessorBattle" };
+    private static readonly string[] Music = { "Title", "Town", "Campus", "Cafeteria", "Battle", "Office", "Chase", "Roulette", "ProfessorBattle", "GameOver", "Ending" };
     private static readonly string[] Effects =
         { "Click", "Talk", "Select", "Cursor", "Pickup", "Step", "Splash", "Squirt", "StageClear", "Clear", "GameOver", "BusEngine",
           "Encounter", "Lunge", "Hit", "HitLight", "Miss", "HpDrain", "Heal", "Faint", "BattleWin", "BattleLose", "Escape",
@@ -36,6 +36,8 @@ public class GameAudioTests
         Assert.AreEqual("Battle", GameAudio.MusicFor("Stage02_1_LunchQueue"));
         Assert.AreEqual("Office", GameAudio.MusicFor("Stage03"));
         Assert.AreEqual("Chase", GameAudio.MusicFor("Stage03_2"));
+        Assert.AreEqual("GameOver", GameAudio.MusicFor("GameOver"));
+        Assert.AreEqual("Ending", GameAudio.MusicFor("Ending"));
     }
 
     [UnityTest]
