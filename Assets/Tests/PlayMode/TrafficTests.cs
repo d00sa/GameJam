@@ -182,10 +182,8 @@ public class TrafficTests
             }
             yield return null;
         }
-        // Narrow cars squeeze past; a wide bus at the head of the queue waits behind it, like a real bus stop.
-        Vehicle firstBehind = behindBus.Where(v => v != null).OrderBy(v => v.transform.position.x).FirstOrDefault();
-        bool headCanPass = firstBehind != null && firstBehind.CanSqueezePast(bus.Vehicle);
-        Assert.IsTrue(someonePassed || !headCanPass, "Cars behind the parked bus should drive past it.");
+        // Cars squeeze past; wider buses move over a little and pass too.
+        Assert.IsTrue(someonePassed, "Traffic behind the parked bus should drive past it.");
 
         yield return new WaitForSeconds(0.7f);
         Assert.IsTrue(spawners.All(s => !s.IsRush), "Traffic should calm down after the bus leaves.");
@@ -194,6 +192,91 @@ public class TrafficTests
         Assert.IsTrue(bus == null || Mathf.Abs(bus.transform.position.z - WestboundLaneZ) < 0.05f,
             "Bus should pull back out into the lane (cars behind yield).");
     }
+
+    [UnityTest]
+    public IEnumerator PlayerCanWalkIntoTheShelterWhileTheBusIsAtTheStop()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage01");
+        var schedule = Object.FindObjectsByType<BusStopSchedule>().Single();
+        var player = Object.FindFirstObjectByType<PlayerMovement>();
+        player.GetComponent<PlayerInputHandler>().enabled = false;
+
+        yield return WaitUntilOrTimeout(() => schedule.CurrentBus != null && schedule.CurrentBus.IsStopped, 25f);
+        StoppingBus bus = schedule.CurrentBus;
+        Assert.IsTrue(bus != null && bus.IsStopped, "The bus is at the stop.");
+
+        Bounds busBounds = bus.GetComponent<Collider>().bounds;
+        const float ShelterFrontZ = -0.48f; // front of the shelter posts
+        Assert.GreaterOrEqual(ShelterFrontZ - busBounds.max.z, 1.1f, "Room for the player between the bus and the shelter.");
+
+        // From the sidewalk left of the bus, walk along the curb to the front of the shelter, then into it.
+        float stopX = schedule.transform.position.x;
+        var body = player.GetComponent<Rigidbody>();
+        body.position = new Vector3(busBounds.max.x + 1.5f, body.position.y, -1.05f);
+        player.SetMoveInput(Vector2.left);
+        yield return WaitUntilOrTimeout(() => player.transform.position.x < stopX, 4f);
+        Assert.Less(player.transform.position.x, stopX, "Walked past the bus along the curb.");
+        player.SetMoveInput(Vector2.up);
+        yield return new WaitForSeconds(0.25f);
+        player.SetMoveInput(Vector2.zero);
+        Assert.Greater(player.transform.position.z, -0.3f, "Stepped into the shelter.");
+    }
+
+#if UNITY_EDITOR
+    [UnityTest]
+    public IEnumerator AnotherBusMovesOverAndPassesTheParkedBus()
+    {
+        const float BayOffset = 2.15f; // same as Stage01: stop at z=-2.95, lane at z=-5.1
+        var parkedPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Traffic/PlayerBus.prefab");
+        var busPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Traffic/Bus.prefab");
+
+        var parkedGo = Object.Instantiate(parkedPrefab, new Vector3(12f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f));
+        var parked = parkedGo.GetComponent<StoppingBus>();
+        parked.Vehicle.Launch(8f, 80f);
+        parked.Begin(new Vector3(0f, 0f, BayOffset), BayOffset);
+
+        var otherGo = Object.Instantiate(busPrefab, new Vector3(26f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f));
+        var other = otherGo.GetComponent<Vehicle>();
+        other.Launch(8f, 120f);
+
+        yield return WaitUntilOrTimeout(() => parked.IsStopped, 8f);
+        Assert.IsTrue(parked.IsStopped);
+
+        Bounds parkedBounds = parkedGo.GetComponent<Collider>().bounds;
+        float maxSideways = 0f;
+        bool passed = false;
+        float end = Time.time + parked.StopDuration - 0.2f;
+        while (Time.time < end && parked.IsStopped && !passed)
+        {
+            Bounds b = otherGo.GetComponent<Collider>().bounds;
+            Assert.IsFalse(b.Intersects(parkedBounds), "The other bus must not drive through the parked one.");
+            maxSideways = Mathf.Max(maxSideways, Mathf.Abs(otherGo.transform.position.z));
+            passed = b.max.x < parkedBounds.min.x;
+            yield return null;
+        }
+        Assert.IsTrue(passed, "The other bus gets past the parked bus while it waits.");
+        Assert.Greater(maxSideways, 0.05f, "It moved over to fit.");
+        Assert.LessOrEqual(maxSideways, 0.6f, "Only a little, not into the oncoming lane.");
+        Assert.Less(otherGo.transform.position.z, 0f, "Moved away from the bay side.");
+
+        yield return WaitUntilOrTimeout(() => otherGo == null || Mathf.Abs(otherGo.transform.position.z) < 0.01f, 3f);
+        Assert.IsTrue(otherGo == null || Mathf.Abs(otherGo.transform.position.z) < 0.01f, "Back to the lane centre after passing.");
+    }
+
+    [UnityTest]
+    public IEnumerator OncomingTrafficDoesNotMakeVehiclesBrake()
+    {
+        Vehicle west = CreateVehicle(new Vector3(6f, 0f, 0f), -90f);
+        west.Launch(8f, 100f);
+        // Oncoming car overlapping our scan a little (lanes are close together).
+        Vehicle east = CreateVehicle(new Vector3(-4f, 0f, -1.8f), 90f);
+        east.Launch(8f, 100f);
+
+        yield return new WaitForSeconds(0.6f);
+        Assert.AreEqual(8f, west.Speed, 0.1f, "Keeps cruising past oncoming traffic.");
+        Assert.AreEqual(8f, east.Speed, 0.1f);
+    }
+#endif
 
     private static Vehicle CreateVehicle(Vector3 position, float yaw)
     {

@@ -2722,7 +2722,7 @@ Transform:
   m_GameObject: {fileID: 252270252}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -5.4, y: 0, z: -2.75}
+  m_LocalPosition: {x: -5.4, y: 0, z: -2.95}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10435,7 +10435,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 61f30367b32c45818707ef795bcc5b50, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: GameJam.Runtime::BusRouteMap
   stops:
   - "\uAE38\uC74C\uC5ED"
@@ -10452,10 +10452,10 @@ MonoBehaviour:
         m_Mode: 6
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName:
+          m_ObjectArgumentAssemblyTypeName: 
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument:
+          m_StringArgument: 
           m_BoolArgument: 1
         m_CallState: 2
   backdropBlurShader: {fileID: 4800000, guid: 721b20a98eb2413a897df1aee6dcce4b, type: 3}
@@ -11947,7 +11947,7 @@ Transform:
   m_GameObject: {fileID: 936146108}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -30, y: 0, z: -8}
+  m_LocalPosition: {x: -30, y: 0, z: -8.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14035,7 +14035,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
   m_Color: {r: 0.8666667, g: 1, b: 0.95686275, a: 1}
@@ -18717,7 +18717,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.09411765, g: 0.21176471, b: 0.23137255, a: 1}
@@ -21012,7 +21012,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41bf9bc54dd145ad888005ae53fa2c08, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: GameJam.Runtime::StageDestination
   destinationScenePath: Assets/Scenes/Stages/Stage01_5_KookminUniversity.unity
   destinationLabel: {fileID: 1240096358}
