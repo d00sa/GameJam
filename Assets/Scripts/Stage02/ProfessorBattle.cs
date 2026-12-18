@@ -76,6 +76,9 @@ public sealed class ProfessorBattle : MonoBehaviour
     /// <summary>Tests: no waiting for keys and no animation time.</summary>
     public static bool Instant { get; set; }
 
+    /// <summary>The professor ran off (the emergency hammer came out of the bag).</summary>
+    public bool ProfessorFled { get; private set; }
+
     public static ProfessorBattle Current { get; private set; }
     public static bool IsOpen => Current != null;
 
@@ -260,6 +263,11 @@ public sealed class ProfessorBattle : MonoBehaviour
                         if (choice == null)
                             continue;
                         yield return UseItem(bagItems[choice.Value]);
+                        if (ProfessorFled)
+                        {
+                            yield return Finish(Result.Won);
+                            yield break;
+                        }
                         tookTurn = true;
                         break;
 
@@ -372,7 +380,22 @@ public sealed class ProfessorBattle : MonoBehaviour
         foreach (string word in HealingWords)
             food |= item.DisplayName.Contains(word);
 
-        if (food)
+        if (item.DisplayName.Contains("망치"))
+        {
+            // The emergency hammer from the bus: the professor wants no part of it.
+            yield return Lunge(playerSprite, new Vector2(1f, 0.6f));
+            yield return Say($"{PlayerName}은(는) {item.DisplayName}을(를) 번쩍 들어 올렸다!");
+            yield return Hit(professorSprite, professorImage, light: true);
+            yield return Say($"{ProfessorName}의 얼굴이 하얗게 질렸다…!");
+            ProfessorFled = true;
+            GameAudio.Play("Escape");
+            Vector2 home = professorSprite.anchoredPosition;
+            yield return Tween(0.5f, k => professorSprite.anchoredPosition = home + new Vector2(260f * Unit * k * k, 0f));
+            professorImage.enabled = false;
+            GameAudio.Jingle("BattleWin");
+            yield return Say($"{ProfessorName}은(는) 줄을 버리고 도망쳤다!");
+        }
+        else if (food)
         {
             int before = PlayerHp;
             PlayerHp = Mathf.Min(playerMaxHp, PlayerHp + 10);

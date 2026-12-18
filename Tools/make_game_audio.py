@@ -218,8 +218,8 @@ def seq(parts, gap=0.0):
         out.append(p); out.append(np.zeros(int(gap * SR)))
     return np.concatenate(out)
 
-sfx('Click', blip(900, 0.04, 0.5, 80), 0.22)
-sfx('Talk', blip(520, 0.035, 0.5, 60), 0.16)
+sfx('Click', blip(900, 0.04, 0.5, 80), 0.3)
+sfx('Talk', blip(520, 0.035, 0.5, 60), 0.32)
 sfx('Select', seq([blip(587, 0.06, 0.5, 30), blip(784, 0.09, 0.5, 25)]), 0.25)
 sfx('Cursor', blip(660, 0.03, 0.5, 90), 0.14)
 sfx('Pickup', seq([blip(hz(m), 0.07, 0.5, 16) for m in (72, 76, 79)]), 0.26)
@@ -243,7 +243,7 @@ sfx('GameOver', level=0.4, x=fanfare([(67, 1), (66, 1), (65, 1), (64, 3)], 0.28)
 n = SR * 2; t = t_of(n)
 eng = (np.sin(2 * np.pi * 42 * t) + 0.5 * np.sin(2 * np.pi * 84 * t) + 0.25 * np.sign(np.sin(2 * np.pi * 21 * t)))
 rum = onepole(noise(n), 0.02) * 3
-sfx('BusEngine', (eng * 0.6 + rum) * (1 + 0.15 * np.sin(2 * np.pi * 3 * t)), 0.5)
+sfx('BusEngine', (eng * 0.6 + rum) * (1 + 0.15 * np.sin(2 * np.pi * 3 * t)), 0.75)
 # ---------------- professor battle ----------------
 lengths['ProfessorBattle'] = song('ProfessorBattle', 59, 'minor', 164, ['I', 'vii', 'vi', 'vii'], dict(rhythms=R_BUSY,
     bass=[(i, 12 if i % 4 == 2 else 0, 2) for i in range(0, 16, 2)], drums=ROCK, fill=True, arp_step=2,
@@ -291,5 +291,51 @@ steps = []
 for i in range(6):
     n = int(0.06 * SR); steps.append(onepole(noise(n), 0.08) * np.exp(-t_of(n) * 50)); steps.append(np.zeros(int(0.03 * SR)))
 sfx('Escape', np.concatenate(steps + [_slide(900, 300, int(0.2 * SR), 0.5, np.linspace(0, 1, int(0.2 * SR))) * 0.4]), 0.22)
+
+# ---------------- more effects ----------------
+sfx('Interact', seq([blip(hz(76), 0.05, 0.5, 30), blip(hz(83), 0.09, 0.5, 22)]), 0.42)
+
+# cutting in line: quick shuffle whoosh + a cheeky up-slide "쏙"
+n = int(0.18 * SR); t = t_of(n); w = np.sin(np.pi * t / t[-1])
+whoosh = onepole(noise(n), 0.3) * w
+m = int(0.12 * SR)
+sfx('CutIn', np.concatenate([whoosh * 0.7, _slide(500, 1300, m, 0.5, np.linspace(0, 1, m)) * np.exp(-t_of(m) * 10)]), 0.4)
+
+# doom punches: heavy body hit, knock-down thud with a groan, the player getting hurt
+n = int(0.22 * SR); t = t_of(n)
+punch = (np.sin(2 * np.pi * np.cumsum(160 * np.exp(-t * 30) + 50) / SR) * np.exp(-t * 18) * 1.3
+         + onepole(noise(n), 0.6) * np.exp(-t * 45) * 0.9)
+sfx('Punch', punch, 0.7)
+n = int(0.9 * SR); t = t_of(n)
+groan = _slide(260, 110, n, 0.5, np.linspace(0, 1, n)) * np.exp(-t * 2.5) * 0.5
+thud = np.zeros(n); k = int(0.35 * SR)
+thud[k:] = (np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t[:n - k] * 20) + 40) / SR) * np.exp(-t[:n - k] * 9)
+            + onepole(noise(n - k), 0.3) * np.exp(-t[:n - k] * 20) * 0.6)
+sfx('KnockDown', groan + thud * 1.4, 0.75)
+n = int(0.3 * SR); t = t_of(n)
+sfx('Hurt', thump(0.3, 120, 0.6) + _slide(420, 220, n, 0.5, np.linspace(0, 1, n)) * np.exp(-t * 9) * 0.4, 0.55)
+
+# affection drop: sad little down-step "뚜웅"
+sfx('AffectionDown', seq([blip(hz(72), 0.09, 0.5, 12), blip(hz(66), 0.22, 0.5, 7)]), 0.4)
+
+# professor closing in: a scare stinger and a creeping loop (whole cycles so it loops)
+n = int(1.6 * SR); t = t_of(n)
+cluster = sum(_slide(hz(m) * 0.5, hz(m), n, 0.5, np.linspace(0, 1, n) ** 2) for m in (60, 61, 66, 67))
+sting = cluster * np.minimum(1, t * 3) * np.exp(-np.maximum(t - 1.2, 0) * 8)
+boom = np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t * 3) + 30) / SR) * np.exp(-t * 2)
+sfx('Scare', sting * 0.5 + boom, 0.6)
+n = SR * 4; t = t_of(n)
+drone = (np.sin(2 * np.pi * 55 * t) + 0.6 * np.sin(2 * np.pi * 58.25 * t)       # beating low tones
+         + 0.25 * triangle(110 * 1.5 ** (1 / 12) ** 6, n) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.25 * t)))
+hiss = onepole(noise(n), 0.03) * 2 * (0.5 + 0.5 * np.sin(2 * np.pi * 0.5 * t))
+sfx('Dread', drone + hiss, 0.6)
+
+# cars on the road: an engine hum loop (pitch/volume follow the nearest car in game)
+n = SR * 2; t = t_of(n)
+car = (np.sign(np.sin(2 * np.pi * 60 * t)) * 0.4 + np.sin(2 * np.pi * 120 * t) * 0.5
+       + onepole(noise(n), 0.05) * 2.5)
+sfx('CarEngine', onepole(car, 0.25), 0.7)
+n = int(0.5 * SR); t = t_of(n)
+sfx('Horn', onepole(square(392, n, 0.5) + square(494, n, 0.5), 0.2) * np.minimum(1, t * 60) * np.minimum(1, (t[-1] - t) * 30), 0.35)
 
 print({k: round(v, 1) for k, v in lengths.items()})

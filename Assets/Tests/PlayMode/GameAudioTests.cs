@@ -9,7 +9,8 @@ public class GameAudioTests
     private static readonly string[] Music = { "Title", "Town", "Campus", "Cafeteria", "Battle", "Office", "Chase", "Roulette", "ProfessorBattle" };
     private static readonly string[] Effects =
         { "Click", "Talk", "Select", "Cursor", "Pickup", "Step", "Splash", "Squirt", "StageClear", "Clear", "GameOver", "BusEngine",
-          "Encounter", "Lunge", "Hit", "HitLight", "Miss", "HpDrain", "Heal", "Faint", "BattleWin", "BattleLose", "Escape" };
+          "Encounter", "Lunge", "Hit", "HitLight", "Miss", "HpDrain", "Heal", "Faint", "BattleWin", "BattleLose", "Escape",
+          "Interact", "CutIn", "Punch", "KnockDown", "Hurt", "AffectionDown", "Scare", "Dread", "CarEngine", "Horn" };
 
     [Test]
     public void EverySoundFileIsThere()

@@ -22,7 +22,10 @@ public sealed class GameAudio : MonoBehaviour
 
     private static GameAudio instance;
     private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-    private AudioSource musicA, musicB, ambience, effects;
+    private AudioSource musicA, musicB, ambience, effects, traffic, dread;
+    private Vehicle[] vehicles = new Vehicle[0];
+    private float nextVehicleScan;
+    private bool wasApproaching;
     private readonly AudioSource[] pitched = new AudioSource[6]; // one-shots with their own pitch
     private int nextPitched;
     private AudioSource activeMusic;
@@ -114,6 +117,8 @@ public sealed class GameAudio : MonoBehaviour
         musicA = NewSource(true);
         musicB = NewSource(true);
         ambience = NewSource(true);
+        traffic = NewSource(true);
+        dread = NewSource(true);
         effects = NewSource(false);
         for (int i = 0; i < pitched.Length; i++)
             pitched[i] = NewSource(false);
@@ -164,17 +169,20 @@ public sealed class GameAudio : MonoBehaviour
         if (dialogue != null)
         {
             dialogue.LineShown -= OnLine;
+            dialogue.Started -= OnTalkStarted;
             dialogue.ChoicesChanged -= OnChoices;
         }
         dialogue = next;
         if (dialogue != null)
         {
             dialogue.LineShown += OnLine;
+            dialogue.Started += OnTalkStarted;
             dialogue.ChoicesChanged += OnChoices;
         }
     }
 
-    private void OnLine(string speaker, string line) => Play("Talk", 0.6f, Random.Range(0.95f, 1.1f));
+    private void OnTalkStarted() => Play("Interact");
+    private void OnLine(string speaker, string line) => Play("Talk", 1f, Random.Range(0.95f, 1.1f));
     private void OnChoices() => Play("Cursor", 0.5f);
 
     private void OnInventoryChanged()
@@ -197,6 +205,70 @@ public sealed class GameAudio : MonoBehaviour
         TypingBlips();
         Footsteps();
         BusEngine();
+        Traffic();
+        Dread();
+    }
+
+    // Cars on the road: one engine hum that follows the nearest moving car.
+    private void Traffic()
+    {
+        if (Time.unscaledTime >= nextVehicleScan)
+        {
+            nextVehicleScan = Time.unscaledTime + 0.5f;
+            vehicles = FindObjectsByType<Vehicle>(FindObjectsSortMode.None);
+        }
+        var cam = Camera.main;
+        float loudness = 0f, pitch = 1f;
+        if (cam != null)
+        {
+            foreach (var v in vehicles)
+            {
+                if (v == null || !v.isActiveAndEnabled || v.Speed < 0.3f)
+                    continue;
+                float near = Mathf.Clamp01(1f - Vector3.Distance(v.transform.position, cam.transform.position) / 28f);
+                if (near > loudness)
+                {
+                    loudness = near;
+                    pitch = 0.8f + 0.5f * Mathf.Clamp01(v.CruiseSpeed > 0f ? v.Speed / v.CruiseSpeed : 1f);
+                }
+            }
+        }
+        if (loudness <= 0f)
+        {
+            traffic.volume = Mathf.MoveTowards(traffic.volume, 0f, Time.unscaledDeltaTime);
+            if (traffic.volume <= 0f && traffic.isPlaying) traffic.Stop();
+            return;
+        }
+        if (!traffic.isPlaying)
+        {
+            traffic.clip = Clip("SFX/CarEngine");
+            if (traffic.clip == null) return;
+            traffic.volume = 0f;
+            traffic.Play();
+        }
+        traffic.volume = Mathf.MoveTowards(traffic.volume, 0.45f * loudness * loudness * SfxVolume, Time.unscaledDeltaTime * 2f);
+        traffic.pitch = Mathf.Lerp(traffic.pitch, pitch, Time.unscaledDeltaTime * 3f);
+    }
+
+    // The professor closing in: a scare stinger, then a creeping drone until it's over.
+    private void Dread()
+    {
+        bool approaching = showdown != null && showdown.State == WaterGunShowdown.Status.Approaching;
+        if (approaching && !wasApproaching)
+        {
+            Play("Scare");
+            dread.clip = Clip("SFX/Dread");
+            if (dread.clip != null)
+            {
+                dread.volume = 0f;
+                dread.Play();
+            }
+        }
+        wasApproaching = approaching;
+        float goal = approaching ? 0.55f * SfxVolume : 0f;
+        dread.volume = Mathf.MoveTowards(dread.volume, goal, Time.unscaledDeltaTime * (approaching ? 0.25f : 1.5f));
+        if (!approaching && dread.volume <= 0f && dread.isPlaying)
+            dread.Stop();
     }
 
     private string WantedMusic()
@@ -304,6 +376,6 @@ public sealed class GameAudio : MonoBehaviour
         }
         float speed = bus.CruiseSpeed > 0f ? Mathf.Clamp01(bus.Speed / bus.CruiseSpeed) : 0f;
         ambience.pitch = Mathf.Lerp(ambience.pitch, 0.75f + 0.55f * speed + (bus.IsHurrying ? 0.25f : 0f), Time.deltaTime * 3f);
-        ambience.volume = 0.22f * SfxVolume;
+        ambience.volume = 0.45f * SfxVolume;
     }
 }
