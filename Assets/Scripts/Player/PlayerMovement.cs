@@ -18,6 +18,7 @@ public class PlayerMovement : MonoBehaviour
     public float MoveSpeed => moveSpeed;
     public Vector2 MoveInput => moveInput;
     public bool HasMoveInput => moveInput.sqrMagnitude > MinInputSqrMagnitude;
+    public bool IsMovementLocked { get; private set; }
 
     private void Awake()
     {
@@ -27,11 +28,34 @@ public class PlayerMovement : MonoBehaviour
 
     public void SetMoveInput(Vector2 input)
     {
-        moveInput = Vector2.ClampMagnitude(input, 1f);
+        if (!IsMovementLocked)
+            moveInput = Vector2.ClampMagnitude(input, 1f);
+    }
+
+    public void LockAt(Vector3 position)
+    {
+        IsMovementLocked = true;
+        moveInput = Vector2.zero;
+        position.y = body.position.y;
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+        body.isKinematic = true;
+        body.position = position;
+    }
+
+    public void UnlockAt(Vector3 position)
+    {
+        position.y = body.position.y;
+        body.position = position;
+        body.isKinematic = false;
+        IsMovementLocked = false;
     }
 
     private void FixedUpdate()
     {
+        if (IsMovementLocked)
+            return;
+
         var direction = new Vector3(moveInput.x, 0f, moveInput.y);
 
         Vector3 velocity = direction * moveSpeed;
