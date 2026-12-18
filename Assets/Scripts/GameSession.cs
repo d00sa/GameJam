@@ -9,10 +9,13 @@ public sealed class GameSession : MonoBehaviour
 {
     private const string FirstStage = "Stage01";
     private const string TitleScene = "Title";
+    private const string EndingScene = "Ending";
+    private const string GameOverScene = "GameOver";
     private const string Campus = "Stage01_5_KookminUniversity";
     private const string SecondStage = "Stage02";
     private const string ThirdStage = "Stage03";
     private const float CampusClearDisplaySeconds = 2f;
+    private const float FinalClearDisplaySeconds = 2f;
 
     private static GameSession instance;
 
@@ -22,6 +25,7 @@ public sealed class GameSession : MonoBehaviour
     private string pendingScene;
     private int pendingStage;
     private double noticeUntil;
+    private double endingAt;
     private bool resultShown;
     private float timeScaleBeforeResult;
 
@@ -64,6 +68,8 @@ public sealed class GameSession : MonoBehaviour
         var scene = SceneManager.GetActiveScene();
         if (scene.name == TitleScene && !menu.IsOpen)
             ShowTitle();
+        else if (IsResultScene(scene.name) && !menu.IsOpen)
+            ShowResult(scene.name == GameOverScene);
         else if (IsStageOneScene(scene.name))
             StartStageOneIfIdle();
     }
@@ -77,7 +83,7 @@ public sealed class GameSession : MonoBehaviour
         hud.SetVisible(false);
         hud.HideMessage();
         ReleaseCursor();
-        menu.Show(null);
+        menu.ShowTitle();
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -89,6 +95,13 @@ public sealed class GameSession : MonoBehaviour
         if (scene.name == TitleScene)
         {
             ShowTitle();
+            return;
+        }
+        if (IsResultScene(scene.name))
+        {
+            pendingScene = null;
+            pendingStage = 0;
+            ShowResult(scene.name == GameOverScene);
             return;
         }
         if (!resultShown)
@@ -129,6 +142,8 @@ public sealed class GameSession : MonoBehaviour
 
     private static bool IsStageOneScene(string scene) =>
         scene == FirstStage || scene.StartsWith(FirstStage + "_", StringComparison.Ordinal);
+
+    private static bool IsResultScene(string scene) => scene == EndingScene || scene == GameOverScene;
 
     private void StartStageOneIfIdle()
     {
@@ -179,8 +194,14 @@ public sealed class GameSession : MonoBehaviour
 
     public static void CompleteFinalStage()
     {
-        if (HasRun)
-            instance.run.ClearStage(3, Time.unscaledTimeAsDouble);
+        double now = Time.unscaledTimeAsDouble;
+        if (!HasRun || !instance.run.ClearStage(3, now))
+            return;
+
+        instance.endingAt = now + FinalClearDisplaySeconds;
+        instance.hud.ShowMessage("게임 클리어",
+            $"스테이지 3   +{instance.run.ScoreFor(3):N0}점\n최종 점수   {instance.run.TotalScore:N0}점",
+            "잠시 후 엔딩으로 이동합니다");
     }
 
     private void Update()
@@ -214,11 +235,13 @@ public sealed class GameSession : MonoBehaviour
             noticeUntil = 0d;
         }
 
-        if (run.State == StageRun.Status.TimedOut || run.IsFinished)
-        {
-            if (!resultShown && pendingScene == null)
-                ShowResult();
-        }
+        if (resultShown || pendingScene != null)
+            return;
+
+        if (run.State == StageRun.Status.TimedOut)
+            LoadStage(GameOverScene, 0);
+        else if (run.IsFinished && now >= endingAt)
+            LoadStage(EndingScene, 0);
     }
 
     private IEnumerator ContinueFromCampus()
@@ -235,7 +258,7 @@ public sealed class GameSession : MonoBehaviour
             hud.ShowClock(run.Stage, (int)Math.Ceiling(run.RemainingSeconds(now)), run.TotalScore);
     }
 
-    private void ShowResult()
+    private void ShowResult(bool lost)
     {
         resultShown = true;
         GameAudio.Jingle(run.IsFinished ? "Clear" : "GameOver");
@@ -244,7 +267,8 @@ public sealed class GameSession : MonoBehaviour
         ReleaseCursor();
 
         hud.SetVisible(false);
-        menu.Show(run);
+        hud.HideMessage();
+        menu.ShowResult(HasRun ? run : null, lost);
     }
 
     private static void ReleaseCursor()
