@@ -40,7 +40,7 @@ public sealed class DialogueUI : MonoBehaviour
 
     private void ShowLine(string speaker, string line)
     {
-        Npc npc = dialogue.CurrentNpc;
+        Npc npc = dialogue.CurrentFace;
         SetPortrait(npc != null ? npc.Portrait : null);
         portrait.color = npc != null ? npc.PortraitColor : Color.white;
         portrait.gameObject.SetActive(portrait.enabled);

@@ -27,6 +27,7 @@ public class DialogueSystem : MonoBehaviour
     private readonly Queue<string> queuedLines = new Queue<string>();
     private PlayerInputHandler lockedPlayer;
     private PlayerInteractor currentListener;
+    private Npc linesFace;
 
     /// <summary>The scene's dialogue system (created on demand).</summary>
     public static DialogueSystem Instance
@@ -50,6 +51,8 @@ public class DialogueSystem : MonoBehaviour
 
     public bool IsOpen { get; private set; }
     public Npc CurrentNpc { get; private set; }
+    /// <summary>Whose portrait the dialogue window shows: the talking NPC, or the face given to ShowLines.</summary>
+    public Npc CurrentFace => CurrentNpc != null ? CurrentNpc : linesFace;
     public string CurrentSpeaker { get; private set; } = string.Empty;
     public string CurrentLine { get; private set; } = string.Empty;
 
@@ -89,6 +92,8 @@ public class DialogueSystem : MonoBehaviour
     public void Show(string speaker, string line, PlayerInteractor listener, Npc npc = null)
     {
         CurrentNpc = npc;
+        if (npc != null)
+            linesFace = null;
         currentListener = listener;
         if (!IsOpen)
         {
@@ -116,9 +121,11 @@ public class DialogueSystem : MonoBehaviour
     /// Shows several lines from something that is not an NPC (a hotspot, an object...).
     /// Each Advance shows the next one; after the last the dialogue closes.
     /// </summary>
-    public void ShowLines(string speaker, IReadOnlyList<string> lines, PlayerInteractor listener = null)
+    /// <param name="face">Optional NPC whose portrait is shown with these lines (they don't start that NPC's talk).</param>
+    public void ShowLines(string speaker, IReadOnlyList<string> lines, PlayerInteractor listener = null, Npc face = null)
     {
         queuedLines.Clear();
+        linesFace = face;
         if (lines == null || lines.Count == 0)
         {
             return;
@@ -133,7 +140,8 @@ public class DialogueSystem : MonoBehaviour
 
     public static bool TryAdvance(PlayerInteractor listener)
     {
-        if (instance == null || instance.CurrentNpc == null || instance.currentListener != listener)
+        // F moves on any conversation that was opened for this player (an NPC's, or lines like a warning).
+        if (instance == null || !instance.IsOpen || listener == null || instance.currentListener != listener)
             return false;
 
         instance.Advance();
@@ -164,6 +172,7 @@ public class DialogueSystem : MonoBehaviour
         IsOpen = false;
         queuedLines.Clear();
         CurrentNpc = null;
+        linesFace = null;
         currentListener = null;
         CurrentSpeaker = string.Empty;
         CurrentLine = string.Empty;
