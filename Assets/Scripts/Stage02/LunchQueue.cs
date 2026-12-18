@@ -207,7 +207,8 @@ public sealed class LunchQueue : MonoBehaviour
     /// </summary>
     public bool CutIn()
     {
-        if (queuedPlayer == null || swapping != null || IsInBattle || IsLoadingNextScene || playerSlot >= activeCount)
+        if (queuedPlayer == null || swapping != null || IsInBattle || IsLoadingNextScene ||
+            GameSession.GameplayBlocked || playerSlot >= activeCount)
             return false;
 
         // A conversation with the student in front ends when you push past them.
@@ -258,7 +259,7 @@ public sealed class LunchQueue : MonoBehaviour
     private void OnBattleFinished(ProfessorBattle.Result result)
     {
         IsInBattle = false;
-        if (queuedPlayer == null)
+        if (queuedPlayer == null || GameSession.GameplayBlocked)
             return;
 
         switch (result)
@@ -268,7 +269,8 @@ public sealed class LunchQueue : MonoBehaviour
                 break;
 
             case ProfessorBattle.Result.Lost:
-                GetCaught(students.GetChild(activeCount - 1));
+                RefreshCutInHint();
+                onCaughtCutting.Invoke();
                 break;
 
             default: // ran away: quietly back to the end of the line

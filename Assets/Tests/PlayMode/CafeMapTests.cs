@@ -77,6 +77,12 @@ public class CafeMapTests
             var gate = GameObject.Find("KookminUniversityGate");
             Assert.IsNotNull(gate);
             var bounds = gate.GetComponent<BoxCollider>().bounds;
+            var destination = Object.FindAnyObjectByType<StageDestination>();
+            Assert.IsNotNull(destination, "The folded gate exposes an active scene transition.");
+            var gateTrigger = destination.GetComponent<BoxCollider>();
+            Assert.IsTrue(gateTrigger.isTrigger);
+            Assert.That(gateTrigger.bounds.center.x, Is.EqualTo(bounds.center.x).Within(.05f));
+            Assert.Less(gateTrigger.bounds.min.z, bounds.min.z, "The trigger reaches the approach to the gate.");
             var cafeWall = GameObject.Find("Cafe").transform.Find("Building Collision");
             var storeWall = GameObject.Find("Stationery Store").transform.Find("Building Collision");
             Assert.That(bounds.min.x - cafeWall.GetComponent<BoxCollider>().bounds.max.x, Is.InRange(0f, 1f));
