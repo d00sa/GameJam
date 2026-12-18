@@ -4839,6 +4839,7 @@ MonoBehaviour:
   speedRatio: 0.9
   routeInterval: 0.1
   professorRadius: 0.24
+  professorDelay: 2
   onCaught:
     m_PersistentCalls:
       m_Calls: []

@@ -16,6 +16,8 @@ public sealed class ProfessorChase : MonoBehaviour
     [SerializeField, Min(0)] private float speedRatio = 0.9f;
     [SerializeField, Min(0.02f)] private float routeInterval = 0.1f;
     [SerializeField, Min(0.01f)] private float professorRadius = 0.24f;
+    [Tooltip("Seconds the professor waits before starting to chase, so the player has time to get going.")]
+    [SerializeField, Min(0f)] private float professorDelay;
     [SerializeField] private UnityEvent onCaught;
     [SerializeField] private UnityEvent onEscaped;
     [Tooltip("Scene to run on to after escaping (empty: this escape clears Stage 3).")]
@@ -27,6 +29,7 @@ public sealed class ProfessorChase : MonoBehaviour
     private float refreshAt;
     private float contactDistance;
     private bool enabledMove;
+    private float chaseFrom;
 
     private void Start()
     {
@@ -38,6 +41,7 @@ public sealed class ProfessorChase : MonoBehaviour
         player.UnlockAt(playerStart.position);
         professor.position = professorStart.position;
         objective.SetActive(true);
+        chaseFrom = Time.fixedTime + professorDelay;
 
         enabledMove = !moveAction.action.enabled;
         moveAction.action.Enable();
@@ -87,6 +91,12 @@ public sealed class ProfessorChase : MonoBehaviour
             return;
 
         player.SetMoveInput(moveAction.action.ReadValue<Vector2>());
+        if (Time.fixedTime < chaseFrom)
+        {
+            visual.SetMotion(Vector3.zero);
+            return;
+        }
+
         Vector3 target = player.transform.position;
         target.y = professor.position.y;
         if (route.Clear(professor.position, target))
