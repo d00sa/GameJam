@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -21,6 +22,7 @@ public sealed class ProfessorConsultation : MonoBehaviour
 
     private enum Phase { Intro, Question, Choosing, Response, Shake, Rage, Finished, Showdown }
     private readonly AffectionSystem affection = new AffectionSystem();
+    private readonly List<ConsultationData.Question> questions = new();
     private Phase phase;
     private int question;
     private int line;
@@ -53,7 +55,67 @@ public sealed class ProfessorConsultation : MonoBehaviour
         if (showdown != null)
             showdown.ResetAll();
         reaction.Show(ConsultationData.Pose.Normal);
-        Begin(Phase.Intro, data.intro);
+        questions.Clear();
+        if (data != null && data.questions != null)
+        {
+            foreach (var item in data.questions)
+                if (IsValidQuestion(item))
+                    questions.Add(item);
+        }
+
+        if (questions.Count == 0)
+        {
+            StopForInvalidData("No valid consultation questions.");
+            return;
+        }
+
+        if (HasLines(data.intro))
+            Begin(Phase.Intro, data.intro);
+        else
+            NextQuestion();
+    }
+
+    private void StopForInvalidData(string message)
+    {
+        phase = Phase.Finished;
+        ui.ShowLine(new ConsultationData.Line { speaker = "", text = "" });
+        ui.Finish();
+        Debug.LogError(message, this);
+    }
+
+    private static bool HasLines(ConsultationData.Line[] dialogue)
+    {
+        return dialogue != null && dialogue.Length > 0 &&
+            System.Array.TrueForAll(dialogue, entry => !string.IsNullOrWhiteSpace(entry?.text));
+    }
+
+    private static bool IsValidQuestion(ConsultationData.Question item)
+    {
+        return HasLines(item?.prompt) && item.answers?.Length == 3 &&
+            System.Array.TrueForAll(item.answers, answer =>
+                !string.IsNullOrWhiteSpace(answer?.label) && HasLines(answer.response));
+    }
+
+    private void NextQuestion()
+    {
+        if (++question >= questions.Count)
+        {
+            var last = questions[^1];
+            for (int i = questions.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (questions[i], questions[j]) = (questions[j], questions[i]);
+            }
+
+            if (questions.Count > 1 && questions[0] == last)
+            {
+                int other = Random.Range(1, questions.Count);
+                (questions[0], questions[other]) = (questions[other], questions[0]);
+            }
+            question = 0;
+        }
+
+        Begin(Phase.Question, questions[question].prompt);
     }
 
     private void Begin(Phase next, ConsultationData.Line[] dialogue)
@@ -73,7 +135,7 @@ public sealed class ProfessorConsultation : MonoBehaviour
         if (phase == Phase.Question && line == lines.Length - 1 && !ui.Typing)
         {
             phase = Phase.Choosing;
-            ui.ShowChoices(data.questions[question].answers);
+            ui.ShowChoices(questions[question].answers);
             return;
         }
 
@@ -108,26 +170,21 @@ public sealed class ProfessorConsultation : MonoBehaviour
         }
 
         reaction.Show(ConsultationData.Pose.Normal);
-        if (affection.Value >= AffectionSystem.Maximum && showdown != null)
+        if (affection.Value >= AffectionSystem.Maximum)
         {
-            BeginShowdown();
+            if (showdown == null)
+                StopForInvalidData("Missing water gun showdown.");
+            else
+                BeginShowdown();
             return;
         }
-        if (++question == data.questions.Length)
-        {
-            phase = Phase.Finished;
-            ui.Finish();
-            GameSession.CompleteFinalStage();
-            return;
-        }
-
-        Begin(Phase.Question, data.questions[question].prompt);
+        NextQuestion();
     }
 
     /// <summary>Full affection: the professor wants you as a grad student. <see cref="WaterGunShowdown"/> takes over.</summary>
     public void BeginShowdown()
     {
-        if (showdown == null || phase == Phase.Showdown)
+        if (showdown == null || phase == Phase.Showdown || State != Stage03State.Consultation)
             return;
         phase = Phase.Showdown;
         ui.Finish();
@@ -146,6 +203,15 @@ public sealed class ProfessorConsultation : MonoBehaviour
     /// <summary>Affection has dropped below zero: the professor snaps (shake, angry lines, then the chase).</summary>
     public void BeginRage()
     {
+        if (State != Stage03State.Consultation)
+            return;
+
+        if (data == null || !HasLines(data.rageDialogue))
+        {
+            StopForInvalidData("Missing rage dialogue.");
+            return;
+        }
+
         State = Stage03State.RageDialogue;
         phase = Phase.Shake;
         reaction.Show(ConsultationData.Pose.Angry);
@@ -154,11 +220,12 @@ public sealed class ProfessorConsultation : MonoBehaviour
 
     private void Choose(int index)
     {
-        if (phase != Phase.Choosing || GameSession.GameplayBlocked)
+        if (phase != Phase.Choosing || GameSession.GameplayBlocked ||
+            index < 0 || index >= questions[question].answers.Length)
             return;
 
         choiceFrame = Time.frameCount;
-        var answer = data.questions[question].answers[index];
+        var answer = questions[question].answers[index];
         affection.Apply(answer.points);
         if (affection.Value < 0)
         {

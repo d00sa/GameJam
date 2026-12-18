@@ -14,7 +14,7 @@ public sealed class GameSession : MonoBehaviour
     private const string Campus = "Stage01_5_KookminUniversity";
     private const string SecondStage = "Stage02";
     private const string ThirdStage = "Stage03";
-    private const float CampusClearDisplaySeconds = 2f;
+    private const float StageClearDisplaySeconds = 2f;
     private const float FinalClearDisplaySeconds = 2f;
 
     private static GameSession instance;
@@ -122,7 +122,8 @@ public sealed class GameSession : MonoBehaviour
             {
                 hud.SetNotice($"스테이지 {pendingStage - 1} 클리어  +{run.ScoreFor(pendingStage - 1):N0}점");
                 noticeUntil = now + 3d;
-                GameAudio.Jingle("StageClear");
+                if (pendingStage == 2)
+                    GameAudio.Jingle("StageClear");
             }
 
             pendingScene = null;
@@ -175,7 +176,7 @@ public sealed class GameSession : MonoBehaviour
         GameAudio.Jingle("StageClear");
         session.hud.ShowMessage("스테이지 1 클리어", $"국민대 도착   +{session.run.ScoreFor(1):N0}점",
             "잠시 후 강의실로 이동합니다");
-        session.StartCoroutine(session.ContinueFromCampus());
+        session.StartCoroutine(session.ContinueAfterClear(1, Campus, SecondStage));
     }
 
     internal static void ShowBusProgress(int percent)
@@ -194,10 +195,20 @@ public sealed class GameSession : MonoBehaviour
 
     public static void CompleteLunch()
     {
-        if (HasRun && instance.pendingScene == null && instance.run.Stage == 2 &&
-            SceneManager.GetActiveScene().name == "Stage02_Cafeteria" && Application.CanStreamedLevelBeLoaded(ThirdStage) &&
-            instance.run.ClearStage(2, Time.unscaledTimeAsDouble))
-            instance.LoadStage(ThirdStage, 3);
+        const string cafeteria = "Stage02_Cafeteria";
+        if (!HasRun || instance.pendingScene != null || SceneManager.GetActiveScene().name != cafeteria ||
+            !Application.CanStreamedLevelBeLoaded(ThirdStage) || !instance.run.ClearStage(2, Time.unscaledTimeAsDouble))
+            return;
+
+        var player = FindAnyObjectByType<PlayerMovement>();
+        if (player != null)
+            player.LockAt(player.transform.position);
+
+        instance.hud.SetNotice(string.Empty);
+        GameAudio.Jingle("StageClear");
+        instance.hud.ShowMessage("스테이지 2 클리어", $"식사 완료! +{instance.run.ScoreFor(2):N0}점",
+            "잠시 후 교수님 상담실로 이동합니다.");
+        instance.StartCoroutine(instance.ContinueAfterClear(2, cafeteria, ThirdStage));
     }
 
     public static void CompleteFinalStage()
@@ -278,12 +289,12 @@ public sealed class GameSession : MonoBehaviour
             hud.RestoreHealth();
     }
 
-    private IEnumerator ContinueFromCampus()
+    private IEnumerator ContinueAfterClear(int stage, string currentScene, string nextScene)
     {
-        yield return new WaitForSecondsRealtime(CampusClearDisplaySeconds);
-        if (run.Stage == 1 && run.State == StageRun.Status.Cleared && pendingScene == null &&
-            SceneManager.GetActiveScene().name == Campus)
-            LoadStage(SecondStage, 2);
+        yield return new WaitForSecondsRealtime(StageClearDisplaySeconds);
+        if (run.Stage == stage && run.State == StageRun.Status.Cleared && pendingScene == null &&
+            SceneManager.GetActiveScene().name == currentScene)
+            LoadStage(nextScene, stage + 1);
     }
 
     private void RefreshClock(double now)
