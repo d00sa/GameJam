@@ -24,6 +24,8 @@ public sealed class DialogueUI : MonoBehaviour
         dialogue = DialogueSystem.Instance;
         dialogue.LineShown += ShowLine;
         dialogue.Ended += Hide;
+        dialogue.ChoicesChanged += RefreshChoices;
+        ChoiceSelected += dialogue.Choose;
         nextButton.onClick.AddListener(dialogue.Advance);
         if (dialogue.IsOpen)
             ShowLine(dialogue.CurrentSpeaker, dialogue.CurrentLine);
@@ -35,6 +37,8 @@ public sealed class DialogueUI : MonoBehaviour
     {
         dialogue.LineShown -= ShowLine;
         dialogue.Ended -= Hide;
+        dialogue.ChoicesChanged -= RefreshChoices;
+        ChoiceSelected -= dialogue.Choose;
         nextButton.onClick.RemoveListener(dialogue.Advance);
     }
 
@@ -45,7 +49,24 @@ public sealed class DialogueUI : MonoBehaviour
         portrait.color = npc != null ? npc.PortraitColor : Color.white;
         portrait.gameObject.SetActive(portrait.enabled);
         dialogueBox.SetActive(true);
-        SetLine(speaker, line);
+        SetLine(speaker, line, ChoiceLabels());
+    }
+
+    private void RefreshChoices()
+    {
+        if (dialogue.IsOpen)
+            SetLine(dialogue.CurrentSpeaker, dialogue.CurrentLine, ChoiceLabels());
+    }
+
+    // "▶ 1. 새치기" for the highlighted option, "   2. 줄 서기" for the rest.
+    private List<string> ChoiceLabels()
+    {
+        if (!dialogue.HasChoices)
+            return null;
+        var labels = new List<string>();
+        for (int i = 0; i < dialogue.CurrentChoices.Count; i++)
+            labels.Add($"{(i == dialogue.ChoiceCursor ? "▶" : "  ")} {i + 1}. {dialogue.CurrentChoices[i]}");
+        return labels;
     }
 
     private void Hide()

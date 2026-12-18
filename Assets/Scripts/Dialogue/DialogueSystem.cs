@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Events;
 
 /// <summary>
@@ -62,6 +63,18 @@ public class DialogueSystem : MonoBehaviour
     public event Action<string, string> LineShown;
     /// <summary>The conversation ended; hide the window.</summary>
     public event Action Ended;
+    /// <summary>The highlighted choice moved.</summary>
+    public event Action ChoicesChanged;
+
+    private List<string> choices;
+    private List<string> pendingChoices;
+    private Action<int> onChoice;
+
+    /// <summary>Options shown under the current line (empty when there are none).</summary>
+    public IReadOnlyList<string> CurrentChoices => choices ?? (IReadOnlyList<string>)Array.Empty<string>();
+    public bool HasChoices => choices != null && choices.Count > 0;
+    /// <summary>The highlighted option (↑↓ / W S move it, F / Enter picks it, 1-9 pick directly).</summary>
+    public int ChoiceCursor { get; private set; }
 
     public UnityEvent OnDialogueStarted => onDialogueStarted;
     public LineEvent OnLineShown => onLineShown;
@@ -107,6 +120,12 @@ public class DialogueSystem : MonoBehaviour
             onDialogueStarted.Invoke();
         }
 
+        choices = pendingChoices;
+        pendingChoices = null;
+        if (choices == null)
+            onChoice = null;
+        ChoiceCursor = 0;
+
         CurrentSpeaker = speaker ?? string.Empty;
         CurrentLine = line ?? string.Empty;
         if (logLinesToConsole)
@@ -138,6 +157,63 @@ public class DialogueSystem : MonoBehaviour
         Show(speaker, lines[0], listener);
     }
 
+    /// <summary>
+    /// Shows one line with options under it. Picking one closes the dialogue and calls
+    /// <paramref name="chosen"/> with the option's index.
+    /// </summary>
+    public void ShowChoices(string speaker, string line, IReadOnlyList<string> options, Action<int> chosen,
+        PlayerInteractor listener = null, Npc face = null)
+    {
+        queuedLines.Clear();
+        linesFace = face;
+        pendingChoices = options != null ? new List<string>(options) : new List<string>();
+        onChoice = chosen;
+        Show(speaker, line, listener);
+    }
+
+    /// <summary>Picks option <paramref name="index"/> of the current choices.</summary>
+    public void Choose(int index)
+    {
+        if (!HasChoices || index < 0 || index >= choices.Count)
+            return;
+        Action<int> callback = onChoice;
+        choices = null;
+        onChoice = null;
+        Close();
+        callback?.Invoke(index);
+    }
+
+    public void MoveChoiceCursor(int delta)
+    {
+        if (!HasChoices)
+            return;
+        ChoiceCursor = (ChoiceCursor + delta + choices.Count) % choices.Count;
+        ChoicesChanged?.Invoke();
+    }
+
+    private void Update()
+    {
+        if (!HasChoices)
+            return;
+        Keyboard kb = Keyboard.current;
+        if (kb == null)
+            return;
+        if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame)
+            MoveChoiceCursor(-1);
+        if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame)
+            MoveChoiceCursor(1);
+        if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
+            Choose(ChoiceCursor);
+        for (int i = 0; i < choices?.Count && i < 9; i++)
+        {
+            if (kb[Key.Digit1 + i].wasPressedThisFrame)
+            {
+                Choose(i);
+                break;
+            }
+        }
+    }
+
     public static bool TryAdvance(PlayerInteractor listener)
     {
         // F moves on any conversation that was opened for this player (an NPC's, or lines like a warning).
@@ -150,6 +226,13 @@ public class DialogueSystem : MonoBehaviour
 
     public void Advance()
     {
+        // With options on screen, F picks the highlighted one.
+        if (HasChoices)
+        {
+            Choose(ChoiceCursor);
+            return;
+        }
+
         if (queuedLines.Count > 0)
         {
             Show(CurrentSpeaker, queuedLines.Dequeue(), currentListener);
@@ -171,6 +254,9 @@ public class DialogueSystem : MonoBehaviour
 
         IsOpen = false;
         queuedLines.Clear();
+        choices = null;
+        pendingChoices = null;
+        onChoice = null;
         CurrentNpc = null;
         linesFace = null;
         currentListener = null;
