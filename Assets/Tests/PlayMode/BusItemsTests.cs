@@ -96,19 +96,39 @@ public class BusItemsTests
     }
 
     [UnityTest]
-    public IEnumerator WithoutTheHammerTheDriverJustTalks()
+    public IEnumerator TalkingToTheDriverOpensTheCloseUpAndJustHavingTheHammerDoesNothing()
     {
         var threat = Object.FindAnyObjectByType<DriverThreat>();
         var npc = threat.GetComponent<Npc>();
+        Inventory.Instance.Add(threat.Hammer);
+
         npc.Interact(player);
-        Assert.IsFalse(FirstPersonView.IsAnyOpen);
-        Assert.AreSame(npc, DialogueSystem.Instance.CurrentNpc, "Normal driver talk.");
+        Assert.IsTrue(threat.IsCloseUpOpen, "First-person close-up of the driver.");
+        Assert.AreSame(npc, DialogueSystem.Instance.CurrentNpc, "Normal driver talk, even with the hammer in the bag.");
+        Assert.IsFalse(threat.IsThreatening);
+        Assert.IsFalse(FirstPersonView.Instance.CurrentRoom.transform.Find("Screen_Driver/HammerInHand").gameObject.activeSelf,
+            "No hammer out yet.");
+        yield return FinishDialogue();
+        Assert.IsFalse(bus.IsHurrying, "Carrying it isn't enough.");
+
+        // Clicking the driver with nothing picked: just talks again.
+        threat.UseOnDriver();
+        Assert.AreSame(npc, DialogueSystem.Instance.CurrentNpc);
+        yield return FinishDialogue();
         Assert.IsFalse(bus.IsHurrying);
-        yield break;
+
+        // Another item picked: the driver waves it off.
+        Inventory.Instance.Add(bus.StopBell);
+        Inventory.Instance.Select(bus.StopBell);
+        threat.UseOnDriver();
+        Assert.AreEqual("운전 중이에요. 그런 건 넣어 두세요.", DialogueSystem.Instance.CurrentLine);
+        Assert.IsNull(Inventory.Instance.Selected);
+        yield return FinishDialogue();
+        Assert.IsFalse(bus.IsHurrying);
     }
 
     [UnityTest]
-    public IEnumerator ThreateningTheDriverWithTheHammerMakesTheBusFast()
+    public IEnumerator UsingTheHammerOnTheDriverMakesTheBusFast()
     {
         var threat = Object.FindAnyObjectByType<DriverThreat>();
         var npc = threat.GetComponent<Npc>();
@@ -116,10 +136,21 @@ public class BusItemsTests
         float before = bus.CruiseSpeed;
 
         npc.Interact(player);
+        yield return FinishDialogue();
+        Assert.IsTrue(threat.IsCloseUpOpen);
+
+        // Pick the hammer in the bag, then click the driver.
+        Inventory.Instance.Select(threat.Hammer);
+        var target = FirstPersonView.Instance.CurrentRoom.GetComponentInChildren<DriverCloseUpTarget>();
+        Assert.IsNotNull(target, "The driver can be clicked.");
+        Assert.IsTrue(target.GetComponent<UnityEngine.UI.Image>().raycastTarget);
+        target.OnPointerClick(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+            { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left });
         Assert.IsTrue(threat.IsThreatening);
-        Assert.IsTrue(FirstPersonView.IsAnyOpen, "Close-up of the driver in first person.");
-        StringAssert.Contains("DriverCloseUp", FirstPersonView.Instance.CurrentRoom.name);
         Assert.AreEqual("나", DialogueSystem.Instance.CurrentSpeaker);
+        Assert.IsTrue(FirstPersonView.Instance.CurrentRoom.transform.Find("Screen_Driver/HammerInHand").gameObject.activeSelf,
+            "Hammer out.");
+        Assert.IsTrue(target.GetComponent<ThreatShiver>().enabled, "The driver trembles.");
 
         for (int i = 0; i < 30 && threat.IsThreatening; i++)
         {
@@ -131,8 +162,13 @@ public class BusItemsTests
         Assert.IsTrue(bus.IsHurrying);
         Assert.Greater(bus.CruiseSpeed, before * 2f, "Much faster.");
         Assert.IsFalse(FirstPersonView.IsAnyOpen, "Back to the bus.");
+        Assert.IsTrue(Inventory.Instance.Contains(threat.Hammer), "Hammer kept.");
 
+        // Asking again: already flat out.
         npc.Interact(player);
+        yield return FinishDialogue();
+        Inventory.Instance.Select(threat.Hammer);
+        threat.UseOnDriver();
         Assert.AreEqual("이, 이미 최대로 밟고 있어요!", DialogueSystem.Instance.CurrentLine);
     }
 }
