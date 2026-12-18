@@ -28,6 +28,8 @@ public class Vehicle : MonoBehaviour
     [SerializeField] private float acceleration = 6f;
     [SerializeField] private float deceleration = 30f;
     [SerializeField] private float laneChangeSpeed = 2.5f;
+    [Tooltip("How far a vehicle may move over (away from a bus parked in its bay) to get past it.")]
+    [SerializeField] private float maxDodge = 0.5f;
 
     private readonly RaycastHit[] hits = new RaycastHit[MaxHits];
 
@@ -41,6 +43,7 @@ public class Vehicle : MonoBehaviour
     private float travelDistance;
     private float laneOffset;
     private bool launched;
+    private Vehicle dodging;
 
     public float Length => length;
     public float Width => width;
@@ -48,6 +51,9 @@ public class Vehicle : MonoBehaviour
     public float CruiseSpeed => cruiseSpeed;
     public float Travelled => travelled;
     public float LaneOffset => laneOffset;
+
+    /// <summary>The parked bus this vehicle is moving over to drive past (null when not dodging).</summary>
+    public Vehicle Dodging => dodging;
 
     /// <summary>Upper speed limit set by a controller (e.g. a bus braking for its stop). Null = no limit.</summary>
     public float? SpeedLimit { get; set; }
@@ -93,6 +99,7 @@ public class Vehicle : MonoBehaviour
         }
 
         float dt = Time.fixedDeltaTime;
+        UpdateDodge();
         float gap = ScanAhead(out float leaderSpeed);
 
         float desired = cruiseSpeed;
@@ -148,6 +155,49 @@ public class Vehicle : MonoBehaviour
         return sideways >= (other.width + width) * 0.5f + PassClearance;
     }
 
+    /// <summary>
+    /// A vehicle too wide to fit past a bus parked in its bay (e.g. another bus) moves over a little,
+    /// away from the bay, until it fits. Returns true once it is far enough over to pass.
+    /// </summary>
+    private bool TryDodge(Vehicle parked)
+    {
+        if (GetComponent<StoppingBus>() != null)
+            return false;
+
+        var parkedBus = parked.GetComponent<StoppingBus>();
+        if (parkedBus == null || !parkedBus.IsPulledOver)
+            return false;
+
+        float side = Vector3.Dot(parked.body.position - LanePosition, laneRight); // + = bay is to our right
+        float needed = (parked.width + width) * 0.5f + PassClearance - Mathf.Abs(side);
+        if (needed <= 0f)
+            return true;
+        if (needed > maxDodge)
+            return false;
+
+        dodging = parked;
+        TargetLaneOffset = -Mathf.Sign(side) * (needed + 0.01f);
+        return CanSqueezePast(parked);
+    }
+
+    /// <summary>Back to the lane centre once the parked bus is behind us.</summary>
+    private void UpdateDodge()
+    {
+        if (dodging == null)
+        {
+            if (TargetLaneOffset != 0f && GetComponent<StoppingBus>() == null)
+                TargetLaneOffset = 0f;
+            return;
+        }
+
+        float ahead = Vector3.Dot(dodging.body.position - body.position, laneForward);
+        if (ahead < -(dodging.length + length) * 0.5f - 0.1f)
+        {
+            dodging = null;
+            TargetLaneOffset = 0f;
+        }
+    }
+
     /// <summary>Bumper-to-bumper distance to the nearest vehicle ahead in this lane (or lookAhead if none).</summary>
     private float ScanAhead(out float leaderSpeed)
     {
@@ -166,10 +216,18 @@ public class Vehicle : MonoBehaviour
                 continue;
             }
 
-            // A bus parked in the bay is out of our lane: drive past it if we fit beside it.
-            if (CanSqueezePast(other))
+            // Oncoming traffic is in the other lane, never in our way.
+            if (other.launched && Vector3.Dot(other.laneForward, laneForward) < 0f)
             {
                 continue;
+            }
+
+            // A bus parked in the bay is out of our lane: drive past it if we fit beside it
+            // (moving over a little first if we're too wide, like another bus).
+            if (CanSqueezePast(other) || other == dodging || TryDodge(other))
+            {
+                if (CanSqueezePast(other))
+                    continue;
             }
 
             float distance = hits[i].distance + ScanStartOffset;
