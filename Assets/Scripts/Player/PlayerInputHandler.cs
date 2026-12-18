@@ -14,6 +14,18 @@ public class PlayerInputHandler : MonoBehaviour
     private PlayerMovement movement;
     private PlayerInteractor interactor;
 
+    /// <summary>True while movement input is ignored (e.g. during a conversation). Interact still works.</summary>
+    public bool IsMovementLocked { get; private set; }
+
+    public void SetMovementLocked(bool locked)
+    {
+        IsMovementLocked = locked;
+        if (locked && movement != null)
+        {
+            movement.SetMoveInput(Vector2.zero);
+        }
+    }
+
     private void Awake()
     {
         movement = GetComponent<PlayerMovement>();
@@ -47,7 +59,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         if (moveAction != null)
         {
-            movement.SetMoveInput(moveAction.action.ReadValue<Vector2>());
+            movement.SetMoveInput(IsMovementLocked ? Vector2.zero : moveAction.action.ReadValue<Vector2>());
         }
     }
 
