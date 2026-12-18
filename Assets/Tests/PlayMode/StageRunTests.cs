@@ -3,6 +3,18 @@ using NUnit.Framework;
 public class StageRunTests
 {
     [Test]
+    public void DirectBusIsUnlockedForTheCurrentRunOnly()
+    {
+        var run = new StageRun();
+        run.Start(0d);
+        Assert.IsFalse(run.DirectBus);
+        run.ConnectBusRoute();
+        Assert.IsTrue(run.DirectBus);
+        run.Start(10d);
+        Assert.IsFalse(run.DirectBus);
+    }
+
+    [Test]
     public void ClearAwardsRemainingTimeOnceAndTheNextStageGetsItsOwnDeadline()
     {
         var run = new StageRun();

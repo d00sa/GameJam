@@ -18,6 +18,8 @@ public sealed class GameRunHud : MonoBehaviour
     private int lastSeconds = -1;
     private int lastScore = -1;
 
+    internal Transform CanvasRoot => clock.parent;
+
     private void Awake()
     {
         font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Gulim" }, 24);
@@ -68,9 +70,9 @@ public sealed class GameRunHud : MonoBehaviour
 
     public void SetNotice(string message) => notice.text = message;
 
-    public void ShowMessage(string title, string detail, string input, bool terminal)
+    public void ShowMessage(string title, string detail, string input)
     {
-        overlay.color = new Color(0f, 0f, 0f, terminal ? .85f : .34f);
+        overlay.color = new Color(0f, 0f, 0f, .34f);
         overlay.gameObject.SetActive(true);
         heading.text = title;
         results.text = detail;
@@ -79,7 +81,7 @@ public sealed class GameRunHud : MonoBehaviour
 
     public void HideMessage() => overlay.gameObject.SetActive(false);
 
-    private Text MakeText(string name, Transform parent, Vector2 position, Vector2 size, int fontSize, Color color)
+    internal Text MakeText(string name, Transform parent, Vector2 position, Vector2 size, int fontSize, Color color)
     {
         var rect = MakeRect(name, parent, new Vector2(.5f, .5f), size, position);
         var label = rect.gameObject.AddComponent<Text>();
@@ -91,7 +93,7 @@ public sealed class GameRunHud : MonoBehaviour
         return label;
     }
 
-    private static RectTransform MakeRect(string name, Transform parent, Vector2 anchor, Vector2 size, Vector2 position)
+    internal static RectTransform MakeRect(string name, Transform parent, Vector2 anchor, Vector2 size, Vector2 position)
     {
         var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
         rect.SetParent(parent, false);

@@ -14,6 +14,7 @@ public sealed class StageRun
     public int Stage { get; private set; }
     public Status State { get; private set; }
     public int TotalScore { get; private set; }
+    public bool DirectBus { get; private set; }
     public bool IsFinished => State == Status.Cleared && Stage == TimeLimits.Length;
 
     public int ScoreFor(int stage) => scores[stage - 1];
@@ -29,7 +30,14 @@ public sealed class StageRun
     {
         Array.Clear(scores, 0, scores.Length);
         TotalScore = 0;
+        DirectBus = false;
         StartStage(1, now);
+    }
+
+    public void ConnectBusRoute()
+    {
+        if (Stage == 1 && State == Status.Playing)
+            DirectBus = true;
     }
 
     public bool AdvanceTo(int stage, double now)
