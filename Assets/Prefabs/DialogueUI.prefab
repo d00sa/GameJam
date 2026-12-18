@@ -172,7 +172,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &579989293294235734
 RectTransform:
   m_ObjectHideFlags: 0
@@ -248,7 +248,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2974728474262640523
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1552,7 +1552,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_TargetDisplay: 0
 --- !u!114 &8973484267610896368
 MonoBehaviour:
@@ -1607,6 +1607,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GameJam.Runtime::DialogueUI
   portrait: {fileID: 5321873084022344114}
+  dialogueBox: {fileID: 1081797162816815726}
   speakerName: {fileID: 1567204865819929378}
   dialogueText: {fileID: 5142150096042355234}
   dialogueScroll: {fileID: 7614014230576648145}

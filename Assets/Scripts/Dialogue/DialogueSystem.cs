@@ -24,6 +24,7 @@ public class DialogueSystem : MonoBehaviour
 
     private static DialogueSystem instance;
     private PlayerInputHandler lockedPlayer;
+    private PlayerInteractor currentListener;
 
     /// <summary>The scene's dialogue system (created on demand).</summary>
     public static DialogueSystem Instance
@@ -43,6 +44,7 @@ public class DialogueSystem : MonoBehaviour
     }
 
     public bool IsOpen { get; private set; }
+    public Npc CurrentNpc { get; private set; }
     public string CurrentSpeaker { get; private set; } = string.Empty;
     public string CurrentLine { get; private set; } = string.Empty;
 
@@ -79,8 +81,10 @@ public class DialogueSystem : MonoBehaviour
     }
 
     /// <summary>Shows a line, starting the conversation (and locking <paramref name="listener"/>'s movement) if needed.</summary>
-    public void Show(string speaker, string line, PlayerInteractor listener)
+    public void Show(string speaker, string line, PlayerInteractor listener, Npc npc = null)
     {
+        CurrentNpc = npc;
+        currentListener = listener;
         if (!IsOpen)
         {
             IsOpen = true;
@@ -103,6 +107,23 @@ public class DialogueSystem : MonoBehaviour
         onLineShown.Invoke(CurrentSpeaker, CurrentLine);
     }
 
+    public static bool TryAdvance(PlayerInteractor listener)
+    {
+        if (instance == null || instance.CurrentNpc == null || instance.currentListener != listener)
+            return false;
+
+        instance.Advance();
+        return true;
+    }
+
+    public void Advance()
+    {
+        if (CurrentNpc != null)
+            CurrentNpc.Interact(currentListener);
+        else
+            Close();
+    }
+
     public void Close()
     {
         if (!IsOpen)
@@ -111,6 +132,8 @@ public class DialogueSystem : MonoBehaviour
         }
 
         IsOpen = false;
+        CurrentNpc = null;
+        currentListener = null;
         CurrentSpeaker = string.Empty;
         CurrentLine = string.Empty;
         if (lockedPlayer != null)

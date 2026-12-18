@@ -16,6 +16,8 @@ public class Npc : MonoBehaviour, IInteractable
     }
 
     [SerializeField] private string displayName = "NPC";
+    [SerializeField] private Sprite portrait;
+    [SerializeField] private SpriteRenderer portraitTintSource;
     [SerializeField] private Conversation[] conversations = Array.Empty<Conversation>();
     [Tooltip("Called after the player finishes a conversation (argument: how many conversations finished so far).")]
     [SerializeField] private UnityEvent<int> onConversationFinished = new UnityEvent<int>();
@@ -24,6 +26,8 @@ public class Npc : MonoBehaviour, IInteractable
     private string[] activeLines;
 
     public string DisplayName => displayName;
+    public Sprite Portrait => portrait;
+    public Color PortraitColor => portraitTintSource != null ? portraitTintSource.color : Color.white;
     public int TimesTalked { get; private set; }
     public bool IsTalking => activeLines != null;
     public UnityEvent<int> ConversationFinished => onConversationFinished;
@@ -53,7 +57,7 @@ public class Npc : MonoBehaviour, IInteractable
         lineIndex++;
         if (lineIndex < activeLines.Length)
         {
-            box.Show(displayName, activeLines[lineIndex], interactor);
+            box.Show(displayName, activeLines[lineIndex], interactor, this);
             return;
         }
 

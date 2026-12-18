@@ -134,6 +134,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2691939413793875098}
   - component: {fileID: 935471217310985529}
+  - component: {fileID: 1066855464235718437}
   m_Layer: 0
   m_Name: NPC
   m_TagString: Untagged
@@ -180,3 +181,24 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1066855464235718437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8593971749050043407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba8e54070e6e2649bb9114dc220e238, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameJam.Runtime::Npc
+  displayName: "\uD559\uC0DD"
+  portrait: {fileID: 21300000, guid: 16d1c45e61ab3e446b5ccb8a1f4de856, type: 3}
+  portraitTintSource: {fileID: 3954273890135807171}
+  conversations:
+  - lines:
+    - "\uC548\uB155\uD558\uC138\uC694!"
+  onConversationFinished:
+    m_PersistentCalls:
+      m_Calls: []

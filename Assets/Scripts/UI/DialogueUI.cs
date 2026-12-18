@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public sealed class DialogueUI : MonoBehaviour
 {
     [SerializeField] private Image portrait;
+    [SerializeField] private GameObject dialogueBox;
     [SerializeField] private Text speakerName;
     [SerializeField] private Text dialogueText;
     [SerializeField] private ScrollRect dialogueScroll;
@@ -15,6 +16,43 @@ public sealed class DialogueUI : MonoBehaviour
 
     public event Action<int> ChoiceSelected;
     public Button NextButton => nextButton;
+
+    private DialogueSystem dialogue;
+
+    private void OnEnable()
+    {
+        dialogue = DialogueSystem.Instance;
+        dialogue.LineShown += ShowLine;
+        dialogue.Ended += Hide;
+        nextButton.onClick.AddListener(dialogue.Advance);
+        if (dialogue.IsOpen)
+            ShowLine(dialogue.CurrentSpeaker, dialogue.CurrentLine);
+        else
+            Hide();
+    }
+
+    private void OnDisable()
+    {
+        dialogue.LineShown -= ShowLine;
+        dialogue.Ended -= Hide;
+        nextButton.onClick.RemoveListener(dialogue.Advance);
+    }
+
+    private void ShowLine(string speaker, string line)
+    {
+        Npc npc = dialogue.CurrentNpc;
+        SetPortrait(npc != null ? npc.Portrait : null);
+        portrait.color = npc != null ? npc.PortraitColor : Color.white;
+        portrait.gameObject.SetActive(portrait.enabled);
+        dialogueBox.SetActive(true);
+        SetLine(speaker, line);
+    }
+
+    private void Hide()
+    {
+        dialogueBox.SetActive(false);
+        portrait.gameObject.SetActive(false);
+    }
 
     public void SetPortrait(Sprite sprite)
     {

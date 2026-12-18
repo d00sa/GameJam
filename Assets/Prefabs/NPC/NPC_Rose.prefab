@@ -8,6 +8,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1066855464235718437, guid: ca21c4e5882ceac43a1383ac094401ad, type: 3}
+      propertyPath: displayName
+      value: "\uC11C\uC5F0"
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066855464235718437, guid: ca21c4e5882ceac43a1383ac094401ad, type: 3}
+      propertyPath: 'conversations.Array.data[0].lines.Array.data[0]'
+      value: "\uCE5C\uAD6C\uAC00 \uACE7 \uC628\uB2E4\uB354\uB2C8 \uC544\uC9C1\uB3C4 \uC5F0\uB77D\uC774 \uC5C6\uB124."
+      objectReference: {fileID: 0}
     - target: {fileID: 2691939413793875098, guid: ca21c4e5882ceac43a1383ac094401ad, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

@@ -16,6 +16,9 @@ public class PlayerInteractor : MonoBehaviour
 
     public bool TryInteract()
     {
+        if (DialogueSystem.TryAdvance(this))
+            return true;
+
         IInteractable target = FindClosestInteractable();
         if (target == null)
         {

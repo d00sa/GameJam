@@ -53,6 +53,47 @@ public class Stage02Tests
     }
 
     [UnityTest]
+    public IEnumerator FShowsStudentPortraitAndClosesWithoutLeavingQueue()
+    {
+        yield return SceneManager.LoadSceneAsync("Stage02_Hallway");
+        var player = Object.FindFirstObjectByType<PlayerMovement>();
+        var queue = Object.FindFirstObjectByType<LunchQueue>();
+        var ui = Object.FindFirstObjectByType<DialogueUI>();
+        var portrait = ui.transform.Find("Portrait").gameObject;
+        var panel = ui.transform.Find("DialogueBox").gameObject;
+        Assert.IsFalse(panel.activeInHierarchy);
+        player.GetComponent<Rigidbody>().position = queue.transform.position + Vector3.up;
+        yield return new WaitForSeconds(0.2f);
+
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+
+            var dialogue = DialogueSystem.Instance;
+            Assert.AreSame(queue.transform.Find("Students").GetChild(0).GetComponent<Npc>(), dialogue.CurrentNpc);
+            Assert.IsNotEmpty(dialogue.CurrentLine);
+            Assert.IsTrue(portrait.activeInHierarchy);
+            Assert.IsTrue(panel.activeInHierarchy);
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(dialogue.IsOpen);
+            Assert.IsFalse(portrait.activeInHierarchy);
+            Assert.IsFalse(panel.activeInHierarchy);
+            Assert.IsTrue(player.IsMovementLocked);
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator QLeavesQueueAndAllowsRejoining()
     {
         yield return SceneManager.LoadSceneAsync("Stage02_Hallway");
