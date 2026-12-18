@@ -349,6 +349,7 @@ public sealed class MeteorLanding : MonoBehaviour
         var source = gameObject.AddComponent<AudioSource>();
         source.clip = clip;
         source.playOnAwake = false;
+        source.volume = 0.55f; // whoosh and boom were too loud
         source.Play();
         Destroy(source, clip.length + 0.1f);
     }

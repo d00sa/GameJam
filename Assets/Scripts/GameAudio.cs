@@ -232,7 +232,7 @@ public sealed class GameAudio : MonoBehaviour
             scribble.Play();
         }
         float speed = Mathf.Clamp01(scribbleSpeed / 1.5f);
-        float goal = moving ? (0.35f + 0.65f * speed) * SfxVolume : 0f;
+        float goal = moving ? (0.15f + 0.3f * speed) * SfxVolume : 0f;
         scribble.volume = Mathf.MoveTowards(scribble.volume, goal, Time.unscaledDeltaTime * 8f);
         scribble.pitch = 0.9f + 0.3f * speed;
         scribbleSpeed = Mathf.MoveTowards(scribbleSpeed, 0f, Time.unscaledDeltaTime * 6f);
