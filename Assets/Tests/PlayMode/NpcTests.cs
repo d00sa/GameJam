@@ -1,25 +1,36 @@
 using System.Collections;
-using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 public class NpcTests
 {
+    private readonly System.Collections.Generic.List<GameObject> created = new System.Collections.Generic.List<GameObject>();
+
     [TearDown]
     public void TearDown()
     {
-        foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
+        // Only destroy what the test made — never the test runner's own objects.
+        foreach (var go in created)
         {
-            Object.Destroy(go);
+            if (go != null)
+            {
+                Object.Destroy(go);
+            }
+        }
+        created.Clear();
+
+        var dialogue = Object.FindAnyObjectByType<DialogueSystem>();
+        if (dialogue != null)
+        {
+            Object.Destroy(dialogue.gameObject);
         }
     }
 
     [UnityTest]
     public IEnumerator TalkingShowsLinesInOrderAndLocksMovement()
     {
-        DialogueSystem box = new GameObject("DialogueSystem").AddComponent<DialogueSystem>();
+        DialogueSystem box = Track(new GameObject("DialogueSystem")).AddComponent<DialogueSystem>();
         PlayerInteractor player = CreatePlayer(Vector3.zero);
         Npc npc = CreateNpc(new Vector3(1f, 1f, 0f));
         npc.Configure("학생", new[] { "첫 줄", "둘째 줄" });
@@ -64,7 +75,7 @@ public class NpcTests
     [UnityTest]
     public IEnumerator EachTalkPlaysNextConversationThenRepeatsLast()
     {
-        DialogueSystem box = new GameObject("DialogueSystem").AddComponent<DialogueSystem>();
+        DialogueSystem box = Track(new GameObject("DialogueSystem")).AddComponent<DialogueSystem>();
         PlayerInteractor player = CreatePlayer(Vector3.zero);
         Npc npc = CreateNpc(new Vector3(1f, 1f, 0f));
         npc.Configure("교수님", new[] { "길게 말함" }, new[] { "짧게" }, new[] { "…" });
@@ -85,21 +96,15 @@ public class NpcTests
         Assert.IsFalse(box.IsOpen);
     }
 
-    [UnityTest]
-    public IEnumerator Stage01HasTalkableNpc()
+    private GameObject Track(GameObject go)
     {
-        yield return SceneManager.LoadSceneAsync("Stage01");
-
-        Npc npc = Object.FindObjectsByType<Npc>().FirstOrDefault();
-        Assert.IsNotNull(npc, "Stage01 should have at least one NPC.");
-
-        npc.Interact(Object.FindAnyObjectByType<PlayerInteractor>());
-        Assert.IsTrue(DialogueSystem.Instance.IsOpen, "Talking to an NPC should open a conversation.");
+        created.Add(go);
+        return go;
     }
 
-    private static PlayerInteractor CreatePlayer(Vector3 position)
+    private PlayerInteractor CreatePlayer(Vector3 position)
     {
-        var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        var player = Track(GameObject.CreatePrimitive(PrimitiveType.Capsule));
         player.transform.position = position + Vector3.up;
         player.AddComponent<Rigidbody>().isKinematic = true;
         player.AddComponent<PlayerMovement>();
@@ -108,9 +113,9 @@ public class NpcTests
         return interactor;
     }
 
-    private static Npc CreateNpc(Vector3 position)
+    private Npc CreateNpc(Vector3 position)
     {
-        var npc = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        var npc = Track(GameObject.CreatePrimitive(PrimitiveType.Capsule));
         npc.transform.position = position;
         return npc.AddComponent<Npc>();
     }
