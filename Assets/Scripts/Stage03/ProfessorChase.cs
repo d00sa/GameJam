@@ -10,13 +10,14 @@ public sealed class ProfessorChase : MonoBehaviour
     [SerializeField] private Transform playerStart;
     [SerializeField] private Transform professorStart;
     [SerializeField] private Transform professor;
+    [SerializeField] private ProfessorSpriteAnimator visual;
     [SerializeField] private Transform obstacles;
-    [SerializeField] private BoxCollider exit;
     [SerializeField] private GameObject objective;
     [SerializeField, Min(0)] private float speedRatio = 0.9f;
     [SerializeField, Min(0.02f)] private float routeInterval = 0.1f;
     [SerializeField, Min(0.01f)] private float professorRadius = 0.24f;
     [SerializeField] private UnityEvent onCaught;
+    [SerializeField] private UnityEvent onEscaped;
 
     public Stage03State State { get; private set; } = Stage03State.Chase;
     private LabRoute route;
@@ -38,15 +39,43 @@ public sealed class ProfessorChase : MonoBehaviour
         chaseInstruction = objectiveText.text;
         RestartChase();
 
-        // Only Move is needed. The consultation's F press must never reach Interact.
         enabledMove = !moveAction.action.enabled;
         moveAction.action.Enable();
     }
 
     private void OnDisable()
     {
+        if (visual != null && visual.isActiveAndEnabled)
+            visual.SetMotion(Vector3.zero);
         if (enabledMove)
             moveAction.action.Disable();
+    }
+
+    private bool StopChase(Stage03State next)
+    {
+        if (State != Stage03State.Chase)
+            return false;
+
+        State = next;
+        player.LockAt(player.transform.position);
+        if (next == Stage03State.Escaping)
+            enabled = false;
+        else
+            visual.SetMotion(Vector3.zero);
+        return true;
+    }
+
+    public bool BeginEscape() => StopChase(Stage03State.Escaping);
+
+    public void FinishEscape()
+    {
+        if (State != Stage03State.Escaping)
+            return;
+
+        State = Stage03State.Escaped;
+        objective.SetActive(false);
+        GameSession.CompleteFinalStage();
+        onEscaped.Invoke();
     }
 
     private void Update()
@@ -70,15 +99,6 @@ public sealed class ProfessorChase : MonoBehaviour
         if (State != Stage03State.Chase || GameSession.GameplayBlocked)
             return;
 
-        if (exit.bounds.Contains(player.transform.position))
-        {
-            State = Stage03State.Escaped;
-            player.LockAt(player.transform.position);
-            objectiveText.text = "연구실 탈출 성공!";
-            GameSession.CompleteFinalStage();
-            return;
-        }
-
         player.SetMoveInput(moveAction.action.ReadValue<Vector2>());
         Vector3 target = player.transform.position;
         target.y = professor.position.y;
@@ -86,8 +106,7 @@ public sealed class ProfessorChase : MonoBehaviour
         {
             if (Vector3.Distance(professor.position, target) <= contactDistance)
             {
-                State = Stage03State.Caught;
-                player.LockAt(player.transform.position);
+                StopChase(Stage03State.Caught);
                 objectiveText.text = "교수님에게 잡혔습니다  ·  R 재도전";
                 onCaught.Invoke();
                 return;
@@ -102,7 +121,9 @@ public sealed class ProfessorChase : MonoBehaviour
             refreshAt = Time.fixedTime + routeInterval;
         }
 
-        professor.position = Vector3.MoveTowards(professor.position, waypoint,
+        Vector3 previous = professor.position;
+        professor.position = Vector3.MoveTowards(previous, waypoint,
             player.MoveSpeed * speedRatio * Time.fixedDeltaTime);
+        visual.SetMotion(professor.position - previous);
     }
 }

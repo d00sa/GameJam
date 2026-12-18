@@ -88,8 +88,8 @@ public sealed class ConsultationUI : MonoBehaviour
         score.color = value < 0 ? red : scoreColor;
         gauge.color = value < 0 ? red : gaugeColor;
         target = Mathf.Abs(value) / (float)AffectionSystem.Maximum;
-        if (delta == 0 && value == 0)
-            fill.anchorMax = Vector2.up;
+        if (delta == 0)
+            fill.anchorMax = new Vector2(target, 1);
 
         change.enabled = delta != 0;
         change.text = delta.ToString("+0;-0;0");

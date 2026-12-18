@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-public enum Stage03State { Consultation, RageDialogue, Chase, Caught, Escaped }
+public enum Stage03State { Consultation, RageDialogue, Chase, Caught, Escaping, Escaped }
 
 [DefaultExecutionOrder(-50)]
 public sealed class ProfessorConsultation : MonoBehaviour

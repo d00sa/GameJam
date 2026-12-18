@@ -5,7 +5,8 @@ public sealed class AffectionSystem
 {
     public const int Minimum = -100;
     public const int Maximum = 100;
-    public int Value { get; private set; }
+    private const int Initial = 20;
+    public int Value { get; private set; } = Initial;
     public event Action<int, int> Changed;
 
     public void Apply(int points)
@@ -17,7 +18,7 @@ public sealed class AffectionSystem
 
     public void Reset()
     {
-        Value = 0;
-        Changed?.Invoke(0, 0);
+        Value = Initial;
+        Changed?.Invoke(Value, 0);
     }
 }
