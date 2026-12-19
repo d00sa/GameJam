@@ -267,12 +267,6 @@ public sealed class BusRideEffect : MonoBehaviour
     {
         new Color(0.47f, 0.42f, 0.40f), new Color(0.38f, 0.44f, 0.52f), new Color(0.55f, 0.50f, 0.42f),
     };
-    private static readonly Color[] CarColors =
-    {
-        new Color(0.80f, 0.33f, 0.30f), new Color(0.86f, 0.86f, 0.86f), new Color(0.28f, 0.42f, 0.66f),
-        new Color(0.20f, 0.20f, 0.22f), new Color(0.88f, 0.72f, 0.30f),
-    };
-
     private void BuildScenery()
     {
         Scenery = new GameObject("Scenery (outside the bus)").transform;
@@ -287,6 +281,9 @@ public sealed class BusRideEffect : MonoBehaviour
         Rect(-8.85f, 0f, 0.12f, Span + 2f, CentreYellow, -95, false);
 
         var rng = new System.Random(7);
+        // Use top-down renders of the same models as the Stage01 vehicle prefabs.
+        Sprite carSprite = Resources.Load<Sprite>("RoadTraffic/StreetCar");
+        Sprite busSprite = Resources.Load<Sprite>("RoadTraffic/CityBus");
 
         // Lane dashes: between our lane and the next one, and between the two oncoming lanes.
         for (float z = -HalfLength; z < HalfLength; z += 3f)
@@ -312,30 +309,40 @@ public sealed class BusRideEffect : MonoBehaviour
         }
 
         // Cars in the next lane, crawling along in the same jam.
-        for (float z = -HalfLength; z < HalfLength; z += 7.5f)
-            Mover(Car(-6.5f, z + (float)rng.NextDouble() * 2f, rng), 0.2f, 0f);
+        for (int i = 0; i < 4; i++)
+        {
+            float z = -HalfLength + i * 7.5f;
+            bool bus = i == 1;
+            Sprite sprite = bus ? busSprite : carSprite;
+            Mover(RoadVehicle(-6.5f, z + (float)rng.NextDouble(), sprite, bus, false), 0.2f, 0f);
+        }
 
         // Oncoming traffic flows freely the other way.
-        for (float z = -HalfLength; z < HalfLength; z += 10f)
+        for (int i = 0; i < 3; i++)
         {
-            Mover(Car(-11.8f, z, rng), 1f, 7f);
-            Mover(Car(-17f, z + 4f, rng), 1f, 8.5f);
+            float z = -HalfLength + i * 10f;
+            bool bus = i == 1;
+            Sprite sprite = bus ? busSprite : carSprite;
+            Mover(RoadVehicle(-11.8f, z, sprite, bus, true), 1f, 7f);
+            Mover(RoadVehicle(-17f, z + 4f, carSprite, false, true), 1f, 8.5f);
         }
     }
 
-    private Transform Car(float x, float z, System.Random rng)
+    private Transform RoadVehicle(float x, float z, Sprite sprite, bool bus, bool oncoming)
     {
-        Transform car = Rect(x, z, 2f, 4f, CarColors[rng.Next(CarColors.Length)], -89, true);
-        // Windscreen strip so it reads as a car from above.
-        Transform glass = Rect(0f, 0f, 1f, 0.22f, new Color(0.18f, 0.24f, 0.30f), -88, true);
-        glass.SetParent(car, false);
-        glass.localRotation = Quaternion.identity;
-        glass.localPosition = new Vector3(0f, 0.12f, 0f);
-        glass.localScale = new Vector3(0.8f, 0.2f, 1f);
-        return car;
+        float width = bus ? 2.1f : 2f;
+        float length = sprite != null ? width * sprite.bounds.size.y / sprite.bounds.size.x : (bus ? 8f : 4f);
+        Transform vehicle = Rect(x, z, width, length,
+            sprite != null ? Color.white : new Color(0.58f, 0.65f, 0.72f), -89, true, sprite);
+        vehicle.name = bus ? "Passing bus" : "Passing car";
+        // The interior's front is local -Z.
+        if (!oncoming)
+            vehicle.localRotation *= Quaternion.Euler(0f, 0f, 180f);
+        return vehicle;
     }
 
-    private Transform Rect(float x, float z, float width, float length, Color color, int order, bool moves)
+    private Transform Rect(float x, float z, float width, float length, Color color, int order, bool moves,
+        Sprite sprite = null)
     {
         var go = new GameObject(moves ? "Moving" : "Ground", typeof(SpriteRenderer));
         Transform t = go.transform;
@@ -344,13 +351,13 @@ public sealed class BusRideEffect : MonoBehaviour
         t.localRotation = Quaternion.Euler(90f, 0f, 0f);
         t.localScale = new Vector3(width, length, 1f);
         var sr = go.GetComponent<SpriteRenderer>();
-        sr.sprite = square;
+        sr.sprite = sprite != null ? sprite : square;
         sr.color = color;
         sr.sortingOrder = order;
-        if (square != null)
+        if (sr.sprite != null)
         {
             // Sprites can be any pixel size: scale so the rect is exactly width x length.
-            Vector3 size = square.bounds.size;
+            Vector3 size = sr.sprite.bounds.size;
             if (size.x > 0f && size.y > 0f)
                 t.localScale = new Vector3(width / size.x, length / size.y, 1f);
         }
