@@ -398,7 +398,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
   m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
@@ -3420,7 +3420,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2eed7403d1bc3d47984b2b54a5e8347, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: GameJam.Runtime::StageRoomCamera
   roomSize: {x: 38.4, y: 25.6}
 --- !u!81 &463085564
@@ -3977,7 +3977,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 0.6199999}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.25, y: 1.25, z: 1.25}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1853799823}
@@ -4459,7 +4459,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a480c10cf0dd052498f07ccf11b74993, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: GameJam.Runtime::ProfessorChase
   player: {fileID: 1210129588}
   moveAction: {fileID: -1246895598473198080, guid: 052faaac586de48259a63d0c4782560b, type: 3}
@@ -4727,6 +4727,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1436239112224777139, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1436239112224777139, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1436239112224777139, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 1650983565998879067, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -4805,7 +4817,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6829141a05764574c8718c7e53ecb9ad, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: GameJam.Runtime::PlayerMovement
 --- !u!54 &1210129589 stripped
 Rigidbody:
@@ -5496,7 +5508,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -6148,7 +6160,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.015686275, g: 0.03137255, b: 0.08235294, a: 0.91764706}

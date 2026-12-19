@@ -490,6 +490,7 @@ public sealed class ProfessorBattle : MonoBehaviour
 
     private IEnumerator Say(string text)
     {
+        text = KoreanJosa.Apply(text);
         log.Add(text);
         Phase previous = CurrentPhase;
         CurrentPhase = Phase.Message;

@@ -1213,6 +1213,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 5674513820620155068, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674513820620155068, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674513820620155068, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 6369251854319492412, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
       propertyPath: m_Name
       value: NPC_Teal
@@ -1787,6 +1799,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 932155937}
     m_Modifications:
+    - target: {fileID: 181684608399173409, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 181684608399173409, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 181684608399173409, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 1467810234925060769, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
       propertyPath: m_Name
       value: NPC_Gold
@@ -2554,6 +2578,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 8022267690828960087, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8022267690828960087, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8022267690828960087, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 8759252131000214743, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
       propertyPath: m_Name
       value: NPC_Lime
@@ -4979,6 +5015,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: NPC_Mint
       objectReference: {fileID: 0}
+    - target: {fileID: 8759672365629584139, guid: f5665de042db02b499f6489cfb2e54fa, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759672365629584139, guid: f5665de042db02b499f6489cfb2e54fa, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759672365629584139, guid: f5665de042db02b499f6489cfb2e54fa, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5317,6 +5365,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 4911312431617132864, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4911312431617132864, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4911312431617132864, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 5977314864376462528, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
       propertyPath: m_Name
       value: NPC_Rose
@@ -5484,6 +5544,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: NPC_Mint
       objectReference: {fileID: 0}
+    - target: {fileID: 8759672365629584139, guid: f5665de042db02b499f6489cfb2e54fa, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759672365629584139, guid: f5665de042db02b499f6489cfb2e54fa, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759672365629584139, guid: f5665de042db02b499f6489cfb2e54fa, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5650,6 +5722,18 @@ PrefabInstance:
     - target: {fileID: 2310065090831553229, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
       propertyPath: m_Name
       value: NPC_Coral
+      objectReference: {fileID: 0}
+    - target: {fileID: 3951120754449737549, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3951120754449737549, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3951120754449737549, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: 7038408335857601025, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
       propertyPath: m_Sprite
@@ -6070,6 +6154,18 @@ PrefabInstance:
     - target: {fileID: 1066069549124674197, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
       propertyPath: m_Name
       value: NPC_Sky
+      objectReference: {fileID: 0}
+    - target: {fileID: 1734092611427374869, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1734092611427374869, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1734092611427374869, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: 5722100925688232537, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
       propertyPath: m_Sprite
@@ -7324,6 +7420,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: NPC_Sky
       objectReference: {fileID: 0}
+    - target: {fileID: 1734092611427374869, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1734092611427374869, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1734092611427374869, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 5722100925688232537, guid: b15de674ea2c9ea4a90528d9e5446f97, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -7716,6 +7824,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 5674513820620155068, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674513820620155068, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674513820620155068, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 6369251854319492412, guid: 7dfc88cf2d81288408f6e39f68f28dee, type: 3}
       propertyPath: m_Name
       value: NPC_Teal
@@ -8234,6 +8354,18 @@ PrefabInstance:
     - target: {fileID: 2310065090831553229, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
       propertyPath: m_Name
       value: NPC_Coral
+      objectReference: {fileID: 0}
+    - target: {fileID: 3951120754449737549, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3951120754449737549, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3951120754449737549, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: 7038408335857601025, guid: aab21783ab0fa444491c273988cdd4d2, type: 3}
       propertyPath: m_Sprite
@@ -9389,6 +9521,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: NPC_Orange
       objectReference: {fileID: 0}
+    - target: {fileID: 5850750901154387403, guid: 21e3b4fc0bb9c7249b1846ef6734e1e0, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5850750901154387403, guid: 21e3b4fc0bb9c7249b1846ef6734e1e0, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5850750901154387403, guid: 21e3b4fc0bb9c7249b1846ef6734e1e0, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10228,6 +10372,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 8022267690828960087, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8022267690828960087, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8022267690828960087, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 8759252131000214743, guid: 3eb7a354fcb5b3e44a8548bae58fc65b, type: 3}
       propertyPath: m_Name
       value: NPC_Lime
@@ -11343,6 +11499,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 932155937}
     m_Modifications:
+    - target: {fileID: 3121423608911009305, guid: 481192bf8b0cb87458e56d33e12bb228, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3121423608911009305, guid: 481192bf8b0cb87458e56d33e12bb228, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3121423608911009305, guid: 481192bf8b0cb87458e56d33e12bb228, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 4434438878849754009, guid: 481192bf8b0cb87458e56d33e12bb228, type: 3}
       propertyPath: m_Name
       value: NPC_Cyan
@@ -12080,6 +12248,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1436239112224777139, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1436239112224777139, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1436239112224777139, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 2989727751181674667, guid: 358ca9a95666b744c8c938c3cc708c99, type: 3}
       propertyPath: facing
       value: 3
@@ -14205,6 +14385,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 5500600875403975539, guid: 17ee034580326fd488a3c6f5bc8ec360, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5500600875403975539, guid: 17ee034580326fd488a3c6f5bc8ec360, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5500600875403975539, guid: 17ee034580326fd488a3c6f5bc8ec360, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 6525086715517202163, guid: 17ee034580326fd488a3c6f5bc8ec360, type: 3}
       propertyPath: m_Name
       value: NPC_Scarlet
@@ -15602,6 +15794,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 4911312431617132864, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4911312431617132864, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4911312431617132864, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 5977314864376462528, guid: 1a44ddc61f62ed84196d6094b538a2d9, type: 3}
       propertyPath: m_Name
       value: NPC_Rose
@@ -16444,6 +16648,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: NPC_Lavender
       objectReference: {fileID: 0}
+    - target: {fileID: 2167394977573484609, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 2167394977573484609, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 2167394977573484609, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 5290711744659657997, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -16942,6 +17158,18 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 92d6cc5c62fd2964fab432fad5b4567f, type: 3}
+    - target: {fileID: 4725579328839683927, guid: 1b406e1801de2b74e8fd1b8b2e69de49, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4725579328839683927, guid: 1b406e1801de2b74e8fd1b8b2e69de49, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4725579328839683927, guid: 1b406e1801de2b74e8fd1b8b2e69de49, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 6291367933168253655, guid: 1b406e1801de2b74e8fd1b8b2e69de49, type: 3}
       propertyPath: m_Name
       value: NPC_Violet
@@ -17059,6 +17287,18 @@ PrefabInstance:
     - target: {fileID: 634988504590732737, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
       propertyPath: m_Name
       value: NPC_Lavender
+      objectReference: {fileID: 0}
+    - target: {fileID: 2167394977573484609, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 2167394977573484609, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 2167394977573484609, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: 5290711744659657997, guid: 714d449cdb9a26c48a4205eb4bd1dbcb, type: 3}
       propertyPath: m_Sprite
@@ -17235,6 +17475,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 932155937}
     m_Modifications:
+    - target: {fileID: 181684608399173409, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 181684608399173409, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 181684608399173409, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
     - target: {fileID: 1467810234925060769, guid: cfc45dc0ada3d964f85ad22c4d178eed, type: 3}
       propertyPath: m_Name
       value: NPC_Gold

@@ -22,6 +22,7 @@ public sealed class GameSession : MonoBehaviour
     private StageRun run = new StageRun();
     private GameRunHud hud;
     private RunMenu menu;
+    private MorningIntro intro;
     private LunchCombatHealth combatHealth;
     private string pendingScene;
     private int pendingStage;
@@ -94,6 +95,12 @@ public sealed class GameSession : MonoBehaviour
     {
         if (mode != LoadSceneMode.Single)
             return;
+
+        if (intro != null)
+        {
+            Destroy(intro.gameObject);
+            intro = null;
+        }
 
         double now = Time.unscaledTimeAsDouble;
         hud.SetNotice(string.Empty);
@@ -239,6 +246,13 @@ public sealed class GameSession : MonoBehaviour
 
     private void Update()
     {
+        if (intro != null)
+        {
+            if (pendingScene == null && intro.Advance())
+                Restart();
+            return;
+        }
+
         if (menu.IsOpen)
         {
             if (pendingScene != null)
@@ -247,7 +261,10 @@ public sealed class GameSession : MonoBehaviour
             switch (menu.ReadCommand())
             {
                 case RunMenu.Command.Start:
-                    Restart();
+                    if (SceneManager.GetActiveScene().name == TitleScene)
+                        intro = MorningIntro.Create(hud);
+                    else
+                        Restart();
                     break;
                 case RunMenu.Command.Title:
                     LoadStage(TitleScene, 0);
